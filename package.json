@@ -6,9 +6,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "sync-cv": "cp /home/gsscala/code/cv/main.pdf public/cv.pdf"
   },
   "dependencies": {
+    "framer-motion": "^15.0.3",
+    "lucide-react": "^1.95.0",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
