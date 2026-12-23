@@ -28,6 +28,13 @@ interface SimTriangle {
   e3: number;
 }
 
+interface ClickRipple {
+  x: number;
+  y: number;
+  start: number;
+  color: string;
+}
+
 interface GraphState {
   nodes: SimNode[];
   edges: SimEdge[];
@@ -127,7 +134,14 @@ function createGraph(width: number, height: number, seed: number): GraphState {
 
 function flipNodePolarity(g: GraphState, nodeIndex: number): GraphState {
   const nodes = g.nodes.map((n, i) =>
-    i === nodeIndex ? { ...n, faction: (n.faction === 1 ? -1 : 1) as 1 | -1 } : n
+    i === nodeIndex
+      ? {
+          ...n,
+          faction: (n.faction === 1 ? -1 : 1) as 1 | -1,
+          vx: n.vx * 0.4,
+          vy: n.vy * 0.4 - 0.6,
+        }
+      : n
   );
   const edges = g.edges.map((edge) => {
     if (edge.a !== nodeIndex && edge.b !== nodeIndex) return edge;
@@ -135,6 +149,21 @@ function flipNodePolarity(g: GraphState, nodeIndex: number): GraphState {
     return { ...edge, sign: (edge.noise ? (same ? -1 : 1) : same ? 1 : -1) as 1 | -1 };
   });
   return { nodes, edges, triangles: g.triangles };
+}
+
+function findNearestNode(nodes: SimNode[], x: number, y: number, radius: number): number {
+  let nearest = -1;
+  let bestD2 = radius * radius;
+  for (let i = 0; i < nodes.length; i++) {
+    const dx = nodes[i].x - x;
+    const dy = nodes[i].y - y;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < bestD2) {
+      bestD2 = d2;
+      nearest = i;
+    }
+  }
+  return nearest;
 }
 
 function computeStats(g: GraphState) {
@@ -162,9 +191,17 @@ export function HeroNetworkCanvas() {
     y: 0,
     active: false,
   });
+  const hoveredRef = useRef<number>(-1);
+  const ripplesRef = useRef<ClickRipple[]>([]);
   const pausedRef = useRef(false);
   const [paused, setPaused] = useState(false);
-  const [stats, setStats] = useState({ n: 48, e: 120, t: 38, balancedPct: 86.0 });
+  const [stats, setStats] = useState({
+    n: 44,
+    e: 108,
+    t: 38,
+    balancedPct: 80.0,
+    flips: 0,
+  });
 
   const resetGraph = useCallback(() => {
     const canvas = canvasRef.current;
@@ -172,7 +209,9 @@ export function HeroNetworkCanvas() {
     const rect = canvas.getBoundingClientRect();
     const g = createGraph(rect.width || 1200, rect.height || 680, 20261223);
     graphRef.current = g;
-    setStats(computeStats(g));
+    ripplesRef.current = [];
+    hoveredRef.current = -1;
+    setStats({ ...computeStats(g), flips: 0 });
   }, []);
 
   useEffect(() => {
@@ -203,7 +242,10 @@ export function HeroNetworkCanvas() {
       if (!graphRef.current) {
         const g = createGraph(width, height, 20261223);
         graphRef.current = g;
-        setStats(computeStats(g));
+        if (g.nodes[0]) {
+          canvas.dataset.firstNode = `${Math.round(g.nodes[0].x)},${Math.round(g.nodes[0].y)}`;
+        }
+        setStats({ ...computeStats(g), flips: 0 });
       }
     };
 
@@ -308,31 +350,61 @@ export function HeroNetworkCanvas() {
           ctx.fill();
         }
 
-        // Edges
+        // Edges (brighten incident edges of hovered node)
+        const hovered = hoveredRef.current;
         for (const e of g.edges) {
           const a = g.nodes[e.a];
           const b = g.nodes[e.b];
+          const isIncident = hovered >= 0 && (e.a === hovered || e.b === hovered);
           ctx.beginPath();
           ctx.moveTo(a.x, a.y);
           ctx.lineTo(b.x, b.y);
           if (e.sign === 1) {
             ctx.setLineDash([]);
-            ctx.strokeStyle = `rgba(${posColor}, ${isDark ? 0.28 : 0.26})`;
+            ctx.strokeStyle = `rgba(${posColor}, ${isIncident ? 0.85 : isDark ? 0.28 : 0.26})`;
           } else {
             ctx.setLineDash([4, 4]);
-            ctx.strokeStyle = `rgba(${negColor}, ${isDark ? 0.28 : 0.28})`;
+            ctx.strokeStyle = `rgba(${negColor}, ${isIncident ? 0.85 : isDark ? 0.28 : 0.28})`;
           }
-          ctx.lineWidth = 1;
+          ctx.lineWidth = isIncident ? 1.8 : 1;
           ctx.stroke();
         }
         ctx.setLineDash([]);
 
-        // Nodes
-        for (const n of g.nodes) {
+        // Click ripples
+        const now = performance.now();
+        ripplesRef.current = ripplesRef.current.filter((r) => now - r.start < 600);
+        for (const r of ripplesRef.current) {
+          const t = (now - r.start) / 600;
+          const radius = 6 + t * 44;
           ctx.beginPath();
-          ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
+          ctx.arc(r.x, r.y, radius, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(${r.color}, ${(1 - t) * 0.85})`;
+          ctx.lineWidth = 1.6 * (1 - t * 0.5);
+          ctx.stroke();
+        }
+
+        // Nodes
+        for (let i = 0; i < g.nodes.length; i++) {
+          const n = g.nodes[i];
+          const isHovered = i === hovered;
+          if (isHovered) {
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, n.radius + 7, 0, Math.PI * 2);
+            ctx.strokeStyle = isDark
+              ? "rgba(241,240,236,0.55)"
+              : "rgba(18,18,17,0.45)";
+            ctx.lineWidth = 1.25;
+            ctx.stroke();
+          }
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, isHovered ? n.radius + 1.5 : n.radius, 0, Math.PI * 2);
           ctx.fillStyle = n.faction === 1 ? nodePos : nodeNeg;
           ctx.fill();
+        }
+
+        if (g.nodes[0]) {
+          canvas.dataset.firstNode = `${Math.round(g.nodes[0].x)},${Math.round(g.nodes[0].y)}`;
         }
       }
 
@@ -354,21 +426,27 @@ export function HeroNetworkCanvas() {
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
 
-    let nearest = -1;
-    let bestD2 = 38 * 38;
-    for (let i = 0; i < g.nodes.length; i++) {
-      const dx = g.nodes[i].x - x;
-      const dy = g.nodes[i].y - y;
-      const d2 = dx * dx + dy * dy;
-      if (d2 < bestD2) {
-        bestD2 = d2;
-        nearest = i;
-      }
-    }
+    const nearest = findNearestNode(g.nodes, x, y, 44);
     if (nearest >= 0) {
       const next = flipNodePolarity(g, nearest);
       graphRef.current = next;
-      setStats(computeStats(next));
+      const flipped = next.nodes[nearest];
+      const isDark = document.documentElement.classList.contains("dark");
+      ripplesRef.current.push({
+        x: flipped.x,
+        y: flipped.y,
+        start: performance.now(),
+        color:
+          flipped.faction === 1
+            ? isDark
+              ? "52, 211, 153"
+              : "21, 128, 61"
+            : isDark
+              ? "124, 178, 255"
+              : "29, 78, 216",
+      });
+      const updated = computeStats(next);
+      setStats((prev) => ({ ...updated, flips: prev.flips + 1 }));
     }
   }
 
@@ -379,14 +457,18 @@ export function HeroNetworkCanvas() {
         onClick={handleCanvasClick}
         onMouseMove={(e) => {
           const rect = e.currentTarget.getBoundingClientRect();
-          pointerRef.current = {
-            x: e.clientX - rect.left,
-            y: e.clientY - rect.top,
-            active: true,
-          };
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          pointerRef.current = { x, y, active: true };
+          const g = graphRef.current;
+          const hit = g ? findNearestNode(g.nodes, x, y, 40) : -1;
+          hoveredRef.current = hit;
+          e.currentTarget.style.cursor = hit >= 0 ? "pointer" : "crosshair";
         }}
-        onMouseLeave={() => {
+        onMouseLeave={(e) => {
           pointerRef.current.active = false;
+          hoveredRef.current = -1;
+          e.currentTarget.style.cursor = "crosshair";
         }}
         aria-label="Interactive signed network physics canvas. Click near a node to flip its polarity."
         className="absolute inset-0 h-full w-full cursor-crosshair"
@@ -404,7 +486,12 @@ export function HeroNetworkCanvas() {
 
       {/* Bottom HUD telemetry strip */}
       <div className="absolute right-4 bottom-4 left-4 z-10 mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-2 sm:right-8 sm:bottom-5 sm:left-8">
-        <div className="pointer-events-none inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded border border-[var(--border)] bg-[var(--bg)]/80 px-2.5 py-1 font-mono text-[10.5px] tabular-nums text-[var(--fg-muted)] backdrop-blur-sm">
+        <div
+          data-hud="network"
+          data-flips={stats.flips}
+          data-balanced={stats.balancedPct.toFixed(1)}
+          className="pointer-events-none inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded border border-[var(--border)] bg-[var(--bg)]/80 px-2.5 py-1 font-mono text-[10.5px] tabular-nums text-[var(--fg-muted)] backdrop-blur-sm"
+        >
           <span>
             N=<strong className="text-[var(--fg)]">{stats.n}</strong>
           </span>
@@ -414,6 +501,11 @@ export function HeroNetworkCanvas() {
           <span>
             BAL=<strong className="text-[var(--positive)]">{stats.balancedPct.toFixed(1)}%</strong>
           </span>
+          {stats.flips > 0 && (
+            <span>
+              FLIPS=<strong className="text-[var(--accent)]">{stats.flips}</strong>
+            </span>
+          )}
           <span className="hidden sm:inline text-[var(--fg-muted)]">
             click any node to flip polarity
           </span>

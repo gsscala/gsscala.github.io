@@ -41,7 +41,7 @@ export default function Home() {
       >
         <HeroNetworkCanvas />
 
-        <div className="relative z-10 mx-auto w-full max-w-[1200px] px-4 pt-16 pb-24 sm:px-8 sm:pt-20 sm:pb-28">
+        <div className="pointer-events-none relative z-10 mx-auto w-full max-w-[1200px] px-4 pt-16 pb-24 sm:px-8 sm:pt-20 sm:pb-28">
           <div className="mx-auto max-w-4xl text-center">
             <div className="mx-auto mb-6 w-fit">
               {portraitSrc ? (
@@ -72,7 +72,7 @@ export default function Home() {
               {SITE.intro}
             </p>
 
-            <div className="mt-9 flex flex-wrap items-center justify-center gap-2.5">
+            <div className="pointer-events-auto mt-9 flex flex-wrap items-center justify-center gap-2.5">
               <a
                 href="#labs"
                 className="inline-flex items-center gap-2 rounded bg-[var(--fg)] px-4 py-2 font-mono text-xs font-medium text-[var(--bg)] transition-opacity hover:opacity-85"
