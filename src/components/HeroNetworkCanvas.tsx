@@ -230,8 +230,12 @@ export function HeroNetworkCanvas() {
     let rafId = 0;
 
     const resize = () => {
-      width = Math.max(320, window.innerWidth);
-      height = Math.max(420, window.innerHeight);
+      const rect = canvas.getBoundingClientRect();
+      const nextW = Math.max(320, rect.width);
+      const nextH = Math.max(420, rect.height);
+      if (graphRef.current && nextW === width && nextH === height) return;
+      width = nextW;
+      height = nextH;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
@@ -624,7 +628,8 @@ export function HeroNetworkCanvas() {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 h-full w-full"
+      className="pointer-events-none fixed top-0 left-0 z-0 w-full"
+      style={{ height: "100lvh" }}
     />
   );
 }
