@@ -162,7 +162,7 @@ function flipNodePolarity(g: GraphState, nodeIndex: number): GraphState {
           ...n,
           faction: (n.faction === 1 ? -1 : 1) as 1 | -1,
           vx: n.vx * 0.4,
-          vy: n.vy * 0.4 - 0.42,
+          vy: n.vy * 0.4 - 0.22,
         }
       : n
   );
@@ -263,7 +263,7 @@ export function HeroNetworkCanvas() {
       const y = window.scrollY;
       const dy = y - lastScrollYRef.current;
       lastScrollYRef.current = y;
-      scrollVelRef.current = Math.max(-30, Math.min(30, scrollVelRef.current + dy * 0.3));
+      scrollVelRef.current = Math.max(-18, Math.min(18, scrollVelRef.current + dy * 0.18));
     };
     window.addEventListener("scroll", onScroll, { passive: true });
 
@@ -319,13 +319,13 @@ export function HeroNetworkCanvas() {
           const t = performance.now();
           ptr.vx *= 0.82;
           ptr.vy *= 0.82;
-          const maxSpeed = 4.4;
+          const maxSpeed = 2.4;
           for (let i = 0; i < nodes.length; i++) {
             const n = nodes[i];
 
             // Slight continuous drift, wrapping through the portal edges.
-            n.vx += 0.022 + Math.sin(t * 0.00028 + i * 0.73) * 0.012;
-            n.vy += 0.01 + Math.cos(t * 0.00023 + i * 0.91) * 0.012;
+            n.vx += 0.027 + Math.sin(t * 0.00028 + i * 0.73) * 0.0147;
+            n.vy += 0.0123 + Math.cos(t * 0.00023 + i * 0.91) * 0.0147;
 
             let extVx = 0;
             let extVy = 0;
@@ -342,22 +342,22 @@ export function HeroNetworkCanvas() {
               if (pd2 < fieldR * fieldR && pd2 > 1) {
                 const pd = Math.sqrt(pd2);
                 const falloff = (1 - pd / fieldR) ** 2;
-                extVx += (pdx / pd) * falloff * 0.65;
-                extVy += (pdy / pd) * falloff * 0.65;
-                extVx += ptr.vx * falloff * 0.2;
-                extVy += ptr.vy * falloff * 0.2;
+                extVx += (pdx / pd) * falloff * 0.5;
+                extVy += (pdy / pd) * falloff * 0.5;
+                extVx += ptr.vx * falloff * 0.14;
+                extVy += ptr.vy * falloff * 0.14;
               }
             }
 
             const extMag = Math.hypot(extVx, extVy);
             if (extMag > 0) {
-              const scaled = Math.log1p(extMag * 1.1) * 0.65;
+              const scaled = Math.log1p(extMag * 0.7) * 0.28;
               n.vx += (extVx / extMag) * scaled;
               n.vy += (extVy / extMag) * scaled;
             }
 
-            n.vx *= 0.9;
-            n.vy *= 0.9;
+            n.vx *= 0.88;
+            n.vy *= 0.88;
             const speed = Math.hypot(n.vx, n.vy);
             if (speed > maxSpeed) {
               n.vx = (n.vx / speed) * maxSpeed;
@@ -367,7 +367,7 @@ export function HeroNetworkCanvas() {
             n.y = wrap(n.y + n.vy, height);
           }
           if (hasScrollImpulse) {
-            scrollVelRef.current *= 0.83;
+            scrollVelRef.current *= 0.8;
           } else {
             scrollVelRef.current = 0;
           }
