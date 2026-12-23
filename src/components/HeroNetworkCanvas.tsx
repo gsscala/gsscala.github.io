@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Pause, Play, RotateCcw } from "lucide-react";
+import { useEffect, useRef } from "react";
 
 interface SimNode {
   x: number;
@@ -166,53 +165,21 @@ function findNearestNode(nodes: SimNode[], x: number, y: number, radius: number)
   return nearest;
 }
 
-function computeStats(g: GraphState) {
-  let balanced = 0;
-  for (const t of g.triangles) {
-    const prod = g.edges[t.e1].sign * g.edges[t.e2].sign * g.edges[t.e3].sign;
-    if (prod > 0) balanced++;
-  }
-  const pct = g.triangles.length
-    ? Math.round((balanced / g.triangles.length) * 1000) / 10
-    : 100;
-  return {
-    n: g.nodes.length,
-    e: g.edges.length,
-    t: g.triangles.length,
-    balancedPct: pct,
-  };
-}
-
 export function HeroNetworkCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const graphRef = useRef<GraphState | null>(null);
-  const pointerRef = useRef<{ x: number; y: number; active: boolean }>({
+  const pointerRef = useRef({
     x: 0,
     y: 0,
+    vx: 0,
+    vy: 0,
     active: false,
+    isTouch: false,
   });
   const hoveredRef = useRef<number>(-1);
   const ripplesRef = useRef<ClickRipple[]>([]);
-  const pausedRef = useRef(false);
-  const [paused, setPaused] = useState(false);
-  const [stats, setStats] = useState({
-    n: 44,
-    e: 108,
-    t: 38,
-    balancedPct: 80.0,
-    flips: 0,
-  });
-
-  const resetGraph = useCallback(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const g = createGraph(rect.width || 1200, rect.height || 680, 20261223);
-    graphRef.current = g;
-    ripplesRef.current = [];
-    hoveredRef.current = -1;
-    setStats({ ...computeStats(g), flips: 0 });
-  }, []);
+  const reducedMotionRef = useRef(false);
+  const flipsRef = useRef(0);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -223,9 +190,7 @@ export function HeroNetworkCanvas() {
     const prefersReduced =
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) {
-      pausedRef.current = true;
-    }
+    reducedMotionRef.current = !!prefersReduced;
 
     let width = 1200;
     let height = 680;
@@ -245,7 +210,7 @@ export function HeroNetworkCanvas() {
         if (g.nodes[0]) {
           canvas.dataset.firstNode = `${Math.round(g.nodes[0].x)},${Math.round(g.nodes[0].y)}`;
         }
-        setStats({ ...computeStats(g), flips: 0 });
+        canvas.dataset.flips = "0";
       }
     };
 
@@ -261,7 +226,7 @@ export function HeroNetworkCanvas() {
         const nodePos = isDark ? "rgba(241,240,236,0.72)" : "rgba(18,18,17,0.68)";
         const nodeNeg = isDark ? "rgba(124,178,255,0.82)" : "rgba(29,78,216,0.75)";
 
-        if (!pausedRef.current) {
+        if (!reducedMotionRef.current) {
           const { nodes, edges } = g;
           // Gentle repulsion (prevents clumping without pushing to edges)
           for (let i = 0; i < nodes.length; i++) {
@@ -300,6 +265,11 @@ export function HeroNetworkCanvas() {
           const ptr = pointerRef.current;
           const isCompact = width < 640;
           const margin = isCompact ? 34 : 76;
+          const fieldR = isCompact ? 165 : 220;
+          // Let swipe velocity fade so a quick flick leaves a short organic wake.
+          ptr.vx *= 0.82;
+          ptr.vy *= 0.82;
+          const maxSpeed = 6.5;
           for (const n of nodes) {
             const cx = n.faction === 1 ? width * 0.17 : width * 0.83;
             const cy = height * 0.49;
@@ -315,16 +285,25 @@ export function HeroNetworkCanvas() {
               const pdx = n.x - ptr.x;
               const pdy = n.y - ptr.y;
               const pd2 = pdx * pdx + pdy * pdy;
-              if (pd2 < 22500 && pd2 > 1) {
+              if (pd2 < fieldR * fieldR && pd2 > 1) {
                 const pd = Math.sqrt(pd2);
-                const push = (1 - pd / 150) * 0.24;
-                n.vx += (pdx / pd) * push;
-                n.vy += (pdy / pd) * push;
+                const falloff = (1 - pd / fieldR) ** 2;
+                // Radial part: nodes part around the pointer.
+                n.vx += (pdx / pd) * falloff * 0.5;
+                n.vy += (pdy / pd) * falloff * 0.5;
+                // Swipe wake: nodes get dragged along the direction of the gesture.
+                n.vx += ptr.vx * falloff * 0.14;
+                n.vy += ptr.vy * falloff * 0.14;
               }
             }
 
             n.vx *= 0.91;
             n.vy *= 0.91;
+            const speed = Math.hypot(n.vx, n.vy);
+            if (speed > maxSpeed) {
+              n.vx = (n.vx / speed) * maxSpeed;
+              n.vy = (n.vy / speed) * maxSpeed;
+            }
             n.x += n.vx;
             n.y += n.vy;
           }
@@ -370,6 +349,29 @@ export function HeroNetworkCanvas() {
           ctx.stroke();
         }
         ctx.setLineDash([]);
+
+        // Pointer field: faint ring plus tethers to nearby nodes
+        const ptr = pointerRef.current;
+        if (ptr.active) {
+          const accent = isDark ? "124, 178, 255" : "29, 78, 216";
+          const ringR = width < 640 ? 165 : 220;
+          ctx.beginPath();
+          ctx.arc(ptr.x, ptr.y, ringR * 0.55, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(${accent}, 0.10)`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          for (const n of g.nodes) {
+            const d = Math.hypot(n.x - ptr.x, n.y - ptr.y);
+            if (d < 145) {
+              ctx.beginPath();
+              ctx.moveTo(ptr.x, ptr.y);
+              ctx.lineTo(n.x, n.y);
+              ctx.strokeStyle = `rgba(${accent}, ${(1 - d / 145) * 0.32})`;
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
+          }
+        }
 
         // Click ripples
         const now = performance.now();
@@ -445,8 +447,46 @@ export function HeroNetworkCanvas() {
               ? "124, 178, 255"
               : "29, 78, 216",
       });
-      const updated = computeStats(next);
-      setStats((prev) => ({ ...updated, flips: prev.flips + 1 }));
+      flipsRef.current += 1;
+      canvas.dataset.flips = String(flipsRef.current);
+    }
+  }
+
+  function updatePointer(e: React.PointerEvent<HTMLCanvasElement>, reset: boolean) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const ptr = pointerRef.current;
+    const isTouch = e.pointerType !== "mouse";
+    if (reset || !ptr.active) {
+      ptr.vx = 0;
+      ptr.vy = 0;
+    } else {
+      ptr.vx = ptr.vx * 0.5 + (x - ptr.x) * 0.5;
+      ptr.vy = ptr.vy * 0.5 + (y - ptr.y) * 0.5;
+    }
+    ptr.x = x;
+    ptr.y = y;
+    ptr.active = true;
+    ptr.isTouch = isTouch;
+    const g = graphRef.current;
+    const hit = g ? findNearestNode(g.nodes, x, y, isTouch ? 30 : 40) : -1;
+    hoveredRef.current = hit;
+    if (!isTouch) {
+      e.currentTarget.style.cursor = hit >= 0 ? "pointer" : "crosshair";
+    }
+  }
+
+  function endPointer(e: React.PointerEvent<HTMLCanvasElement>, force: boolean) {
+    const ptr = pointerRef.current;
+    if (force || e.pointerType !== "mouse") {
+      ptr.active = false;
+      ptr.vx = 0;
+      ptr.vy = 0;
+      hoveredRef.current = -1;
+    }
+    if (e.pointerType === "mouse") {
+      e.currentTarget.style.cursor = "crosshair";
     }
   }
 
@@ -455,23 +495,14 @@ export function HeroNetworkCanvas() {
       <canvas
         ref={canvasRef}
         onClick={handleCanvasClick}
-        onMouseMove={(e) => {
-          const rect = e.currentTarget.getBoundingClientRect();
-          const x = e.clientX - rect.left;
-          const y = e.clientY - rect.top;
-          pointerRef.current = { x, y, active: true };
-          const g = graphRef.current;
-          const hit = g ? findNearestNode(g.nodes, x, y, 40) : -1;
-          hoveredRef.current = hit;
-          e.currentTarget.style.cursor = hit >= 0 ? "pointer" : "crosshair";
-        }}
-        onMouseLeave={(e) => {
-          pointerRef.current.active = false;
-          hoveredRef.current = -1;
-          e.currentTarget.style.cursor = "crosshair";
-        }}
-        aria-label="Interactive signed network physics canvas. Click near a node to flip its polarity."
+        onPointerDown={(e) => updatePointer(e, true)}
+        onPointerMove={(e) => updatePointer(e, false)}
+        onPointerUp={(e) => endPointer(e, false)}
+        onPointerCancel={(e) => endPointer(e, true)}
+        onPointerLeave={(e) => endPointer(e, true)}
+        aria-label="Interactive signed network. Move, touch, or slide across it to push the nodes around, and click or tap a node to flip its polarity."
         className="absolute inset-0 h-full w-full cursor-crosshair"
+        style={{ touchAction: "pan-y" }}
       />
 
       {/* Soft center vignette so editorial typography stays razor-sharp */}
@@ -483,58 +514,6 @@ export function HeroNetworkCanvas() {
         }}
         aria-hidden="true"
       />
-
-      {/* Bottom HUD telemetry strip */}
-      <div className="absolute right-4 bottom-4 left-4 z-10 mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-2 sm:right-8 sm:bottom-5 sm:left-8">
-        <div
-          data-hud="network"
-          data-flips={stats.flips}
-          data-balanced={stats.balancedPct.toFixed(1)}
-          className="pointer-events-none inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded border border-[var(--border)] bg-[var(--bg)]/80 px-2.5 py-1 font-mono text-[10.5px] tabular-nums text-[var(--fg-muted)] backdrop-blur-sm"
-        >
-          <span>
-            N=<strong className="text-[var(--fg)]">{stats.n}</strong>
-          </span>
-          <span>
-            E=<strong className="text-[var(--fg)]">{stats.e}</strong>
-          </span>
-          <span>
-            BAL=<strong className="text-[var(--positive)]">{stats.balancedPct.toFixed(1)}%</strong>
-          </span>
-          {stats.flips > 0 && (
-            <span>
-              FLIPS=<strong className="text-[var(--accent)]">{stats.flips}</strong>
-            </span>
-          )}
-          <span className="hidden sm:inline text-[var(--fg-muted)]">
-            click any node to flip polarity
-          </span>
-        </div>
-
-        <div className="inline-flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => {
-              pausedRef.current = !pausedRef.current;
-              setPaused(pausedRef.current);
-            }}
-            aria-label={paused ? "Resume simulation" : "Pause simulation"}
-            className="inline-flex h-7 items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)]/80 px-2 font-mono text-[10.5px] text-[var(--fg-muted)] backdrop-blur-sm transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg)] cursor-pointer"
-          >
-            {paused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
-            <span className="hidden sm:inline">{paused ? "Play" : "Pause"}</span>
-          </button>
-          <button
-            type="button"
-            onClick={resetGraph}
-            aria-label="Reset network simulation"
-            className="inline-flex h-7 items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)]/80 px-2 font-mono text-[10.5px] text-[var(--fg-muted)] backdrop-blur-sm transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg)] cursor-pointer"
-          >
-            <RotateCcw className="h-3 w-3" />
-            <span className="hidden sm:inline">Reset</span>
-          </button>
-        </div>
-      </div>
     </>
   );
 }
