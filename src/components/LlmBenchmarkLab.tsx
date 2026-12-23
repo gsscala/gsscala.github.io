@@ -452,7 +452,7 @@ export function LlmBenchmarkLab() {
                   k: "VRAM",
                   v:
                     selected[dataset].vramMiB !== null
-                      ? `${selected[dataset].vramMiB.toLocaleString()} MiB`
+                      ? `${selected[dataset].vramMiB.toLocaleString("en-US")} MiB`
                       : "N/A",
                 },
               ].map((row) => (
@@ -522,7 +522,7 @@ export function LlmBenchmarkLab() {
                   </td>
                   <td className="px-5 py-2 text-right text-[var(--fg-muted)]">
                     {p.model[dataset].vramMiB !== null
-                      ? `${p.model[dataset].vramMiB.toLocaleString()}`
+                      ? `${p.model[dataset].vramMiB.toLocaleString("en-US")}`
                       : "N/A"}
                   </td>
                 </tr>

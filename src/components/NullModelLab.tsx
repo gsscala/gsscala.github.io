@@ -253,7 +253,7 @@ export function NullModelLab() {
                     fill="var(--fg-muted)"
                     className="font-mono text-[9.5px]"
                   >
-                    n={network.triads[i].toLocaleString()}
+                    n={network.triads[i].toLocaleString("en-US")}
                   </text>
 
                   <rect
@@ -403,7 +403,7 @@ export function NullModelLab() {
             <p className="text-[var(--fg-muted)]">
               {TRIAD_META[activeTriadIdx].label}. Observed:{" "}
               <span className="font-mono tabular-nums text-[var(--fg)]">
-                {network.triads[activeTriadIdx].toLocaleString()}
+                {network.triads[activeTriadIdx].toLocaleString("en-US")}
               </span>{" "}
               triangles.
             </p>
