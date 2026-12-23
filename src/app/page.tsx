@@ -344,7 +344,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="pb-6">
+      <footer className="pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
         <div className="mx-auto max-w-[1200px] px-4 sm:px-8">
         <div className="card flex flex-col items-start justify-between gap-4 px-5 py-6 text-xs text-[var(--fg-muted)] sm:flex-row sm:items-center sm:px-7">
           <p className="font-mono">{SITE.name}</p>
