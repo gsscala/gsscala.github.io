@@ -10,7 +10,7 @@ export function ThemeToggle() {
     try {
       localStorage.setItem("theme", next);
     } catch {
-      // ignore storage errors in restricted contexts
+      // ignore storage errors
     }
   }
 
@@ -19,10 +19,11 @@ export function ThemeToggle() {
       type="button"
       onClick={toggleTheme}
       aria-label="Toggle color theme"
-      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--fg-muted)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--fg)] cursor-pointer"
+      title="Toggle theme"
+      className="inline-flex h-8 w-8 items-center justify-center rounded border border-[var(--border)] text-[var(--fg-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg)] cursor-pointer"
     >
-      <Sun className="hidden h-4 w-4 dark:block" aria-hidden="true" />
-      <Moon className="block h-4 w-4 dark:hidden" aria-hidden="true" />
+      <Sun className="hidden h-3.5 w-3.5 dark:block" aria-hidden="true" />
+      <Moon className="block h-3.5 w-3.5 dark:hidden" aria-hidden="true" />
     </button>
   );
 }

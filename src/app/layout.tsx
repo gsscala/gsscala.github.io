@@ -1,25 +1,31 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Newsreader } from "next/font/google";
 import { SITE } from "@/data/profile";
 import "./globals.css";
 
+const newsreader = Newsreader({
+  variable: "--font-serif",
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+});
+
 const geistSans = Geist({
-  variable: "--font-geist-sans",
+  variable: "--font-sans",
   subsets: ["latin"],
 });
 
 const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+  variable: "--font-mono",
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
-  title: `${SITE.name} | ${SITE.handle}`,
-  description: SITE.tagline,
+  title: `${SITE.name}`,
+  description: SITE.intro,
   metadataBase: new URL(`https://${SITE.domain}`),
   openGraph: {
-    title: `${SITE.name} | ${SITE.handle}`,
-    description: SITE.tagline,
+    title: `${SITE.name}`,
+    description: SITE.intro,
     url: `https://${SITE.domain}`,
     siteName: SITE.domain,
     type: "website",
@@ -49,7 +55,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable}`}
+      className={`${newsreader.variable} ${geistSans.variable} ${geistMono.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />

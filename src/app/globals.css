@@ -3,36 +3,37 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg: #faf9f6;
-  --card: #ffffff;
-  --card-subtle: #f4f3ef;
-  --border: #e4e4e7;
-  --border-hover: #c4c4cc;
-  --fg: #09090b;
-  --fg-muted: #52525b;
-  --accent: #2563eb;
-  --accent-soft: #eff6ff;
-  --dot: rgba(9, 9, 11, 0.06);
+  --bg: #f9f8f5;
+  --surface: #f2f0eb;
+  --border: #e4e2dc;
+  --border-strong: #c9c6be;
+  --fg: #141413;
+  --fg-secondary: #3f3e3a;
+  --fg-muted: #5e5c56;
+  --accent: #1e40af;
+  --positive: #15803d;
+  --negative: #be123c;
 }
 
 .dark {
-  --bg: #09090b;
-  --card: #111114;
-  --card-subtle: #18181d;
-  --border: #222228;
-  --border-hover: #363640;
-  --fg: #fafafa;
-  --fg-muted: #a1a1aa;
-  --accent: #60a5fa;
-  --accent-soft: rgba(96, 165, 250, 0.12);
-  --dot: rgba(250, 250, 250, 0.055);
+  --bg: #0c0c0d;
+  --surface: #141416;
+  --border: #242428;
+  --border-strong: #393941;
+  --fg: #ecece8;
+  --fg-secondary: #c9c8c2;
+  --fg-muted: #92918b;
+  --accent: #93c5fd;
+  --positive: #4ade80;
+  --negative: #fb7185;
 }
 
 @theme inline {
   --color-background: var(--bg);
   --color-foreground: var(--fg);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-serif: var(--font-serif), Georgia, Cambria, serif;
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 html {
@@ -41,15 +42,17 @@ html {
 
 body {
   background-color: var(--bg);
-  background-image: radial-gradient(var(--dot) 1px, transparent 1px);
-  background-size: 24px 24px;
   color: var(--fg);
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
 ::selection {
-  background-color: var(--accent-soft);
-  color: var(--accent);
+  background-color: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--fg);
 }
