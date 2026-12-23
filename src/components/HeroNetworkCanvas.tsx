@@ -138,7 +138,7 @@ function flipNodePolarity(g: GraphState, nodeIndex: number): GraphState {
           ...n,
           faction: (n.faction === 1 ? -1 : 1) as 1 | -1,
           vx: n.vx * 0.4,
-          vy: n.vy * 0.4 - 0.6,
+          vy: n.vy * 0.4 - 0.22,
         }
       : n
   );
@@ -224,7 +224,7 @@ export function HeroNetworkCanvas() {
       const y = window.scrollY;
       const dy = y - lastScrollYRef.current;
       lastScrollYRef.current = y;
-      scrollVelRef.current = Math.max(-45, Math.min(45, scrollVelRef.current + dy * 0.45));
+      scrollVelRef.current = Math.max(-18, Math.min(18, scrollVelRef.current + dy * 0.18));
     };
     window.addEventListener("scroll", onScroll, { passive: true });
 
@@ -282,7 +282,7 @@ export function HeroNetworkCanvas() {
           // Let swipe velocity fade so a quick flick leaves a short organic wake.
           ptr.vx *= 0.82;
           ptr.vy *= 0.82;
-          const maxSpeed = 6.5;
+          const maxSpeed = 2.4;
           for (let i = 0; i < nodes.length; i++) {
             const n = nodes[i];
             const cx = n.faction === 1 ? width * 0.17 : width * 0.83;
@@ -321,13 +321,13 @@ export function HeroNetworkCanvas() {
 
             const extMag = Math.hypot(extVx, extVy);
             if (extMag > 0) {
-              const scaled = Math.log1p(extMag * 1.4) * 1.15;
+              const scaled = Math.log1p(extMag * 0.7) * 0.28;
               n.vx += (extVx / extMag) * scaled;
               n.vy += (extVy / extMag) * scaled;
             }
 
-            n.vx *= 0.91;
-            n.vy *= 0.91;
+            n.vx *= 0.88;
+            n.vy *= 0.88;
             const speed = Math.hypot(n.vx, n.vy);
             if (speed > maxSpeed) {
               n.vx = (n.vx / speed) * maxSpeed;
@@ -337,7 +337,7 @@ export function HeroNetworkCanvas() {
             n.y += n.vy;
           }
           if (hasScrollImpulse) {
-            scrollVelRef.current *= 0.84;
+            scrollVelRef.current *= 0.80;
           } else {
             scrollVelRef.current = 0;
           }
