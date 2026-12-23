@@ -5,6 +5,8 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 
 type CycleKey = "us06" | "udds" | "constant";
 
+const round2 = (v: number) => Math.round(v * 100) / 100;
+
 const CYCLE_META: Record<CycleKey, { label: string; desc: string }> = {
   us06: { label: "US06 Aggressive", desc: "High-current highway bursts" },
   udds: { label: "UDDS Urban (Unseen)", desc: "Stop-and-go city cycle" },
@@ -122,8 +124,8 @@ export function PinnSimulatorLab() {
     })
     .join(" ");
 
-  const glitchX1 = pad.left + 0.44 * innerW;
-  const glitchW = 0.16 * innerW;
+  const glitchX1 = round2(pad.left + 0.44 * innerW);
+  const glitchW = round2(0.16 * innerW);
 
   return (
     <div className="border border-[var(--border)] bg-[var(--panel)]">
@@ -212,7 +214,7 @@ export function PinnSimulatorLab() {
           aria-label="Simulated State of Charge comparing Standard NN and PINN under drive cycle"
         >
           {[0, 0.25, 0.5, 0.75, 1].map((tick) => {
-            const y = pad.top + (1 - tick) * innerH;
+            const y = round2(pad.top + (1 - tick) * innerH);
             return (
               <g key={tick}>
                 <line
@@ -225,7 +227,7 @@ export function PinnSimulatorLab() {
                 />
                 <text
                   x={pad.left - 8}
-                  y={y + 3.5}
+                  y={round2(y + 3.5)}
                   textAnchor="end"
                   fill="var(--fg-muted)"
                   className="font-mono text-[10px]"
@@ -247,7 +249,7 @@ export function PinnSimulatorLab() {
                 opacity={0.08}
               />
               <text
-                x={glitchX1 + glitchW / 2}
+                x={round2(glitchX1 + glitchW / 2)}
                 y={pad.top + 13}
                 textAnchor="middle"
                 fill="var(--negative)"

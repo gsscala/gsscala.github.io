@@ -6,6 +6,8 @@ import { SIGNED_NETWORKS, TRIAD_META } from "@/data/signedNetworks";
 type Sign = 1 | -1;
 type NullModel = "hom" | "het";
 
+const round2 = (v: number) => Math.round(v * 100) / 100;
+
 const AGGREGATED = SIGNED_NETWORKS.filter((n) => n.group === "aggregated");
 const SUBREDDITS = SIGNED_NETWORKS.filter((n) => n.group === "subreddit");
 
@@ -188,7 +190,7 @@ export function NullModelLab() {
           >
             {/* Gridlines */}
             {[-scaleMax, -scaleMax / 2, 0, scaleMax / 2, scaleMax].map((tick) => {
-              const x = zeroX + (tick / scaleMax) * (plotW / 2);
+              const x = round2(zeroX + (tick / scaleMax) * (plotW / 2));
               return (
                 <g key={tick}>
                   <line
@@ -218,8 +220,8 @@ export function NullModelLab() {
               const val = zScores[i];
               const y = rowY[i];
               const isSelected = activeTriadIdx === i;
-              const barW = Math.max(2, (Math.abs(val) / scaleMax) * (plotW / 2));
-              const x = val >= 0 ? zeroX : zeroX - barW;
+              const barW = round2(Math.max(2, (Math.abs(val) / scaleMax) * (plotW / 2)));
+              const x = round2(val >= 0 ? zeroX : zeroX - barW);
               const fill =
                 val >= 0 ? "var(--positive)" : "var(--negative)";
 
@@ -268,7 +270,7 @@ export function NullModelLab() {
                   />
 
                   <text
-                    x={val >= 0 ? x + barW + 6 : x - 6}
+                    x={round2(val >= 0 ? x + barW + 6 : x - 6)}
                     y={y + 4}
                     textAnchor={val >= 0 ? "start" : "end"}
                     fill={isSelected ? "var(--fg)" : "var(--fg-secondary)"}

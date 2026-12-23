@@ -23,6 +23,8 @@ const FAMILY_COLORS: Record<LlmFamily, string> = {
   "Zero-Shot Encoders": "#f97316",
 };
 
+const round2 = (v: number) => Math.round(v * 100) / 100;
+
 function computePareto(
   points: { model: LlmModelResult; x: number; y: number }[],
   xLowerBetter: boolean,
@@ -102,9 +104,9 @@ export function LlmBenchmarkLab() {
   const dYMin = yMinRaw - yPad;
   const dYMax = yMaxRaw + yPad;
 
-  const mapX = (x: number) => pad.left + ((x - dXMin) / (dXMax - dXMin)) * innerW;
+  const mapX = (x: number) => round2(pad.left + ((x - dXMin) / (dXMax - dXMin)) * innerW);
   const mapY = (y: number) =>
-    pad.top + innerH - ((y - dYMin) / (dYMax - dYMin)) * innerH;
+    round2(pad.top + innerH - ((y - dYMin) / (dYMax - dYMin)) * innerH);
 
   const frontierPath = frontier
     .map((p, i) => `${i === 0 ? "M" : "L"}${mapX(p.x).toFixed(1)},${mapY(p.y).toFixed(1)}`)
@@ -286,7 +288,7 @@ export function LlmBenchmarkLab() {
                   />
                   <text
                     x={pad.left - 8}
-                    y={y + 3.5}
+                    y={round2(y + 3.5)}
                     textAnchor="end"
                     fill="var(--fg-muted)"
                     className="font-mono text-[10px]"
@@ -326,7 +328,7 @@ export function LlmBenchmarkLab() {
             })}
 
             <text
-              x={pad.left + innerW / 2}
+              x={round2(pad.left + innerW / 2)}
               y={H - 6}
               textAnchor="middle"
               fill="var(--fg-muted)"
@@ -389,8 +391,8 @@ export function LlmBenchmarkLab() {
                   />
                   {showLabel && (
                     <text
-                      x={labelRight ? cx + 10 : cx - 10}
-                      y={cy - 8}
+                      x={labelRight ? round2(cx + 10) : round2(cx - 10)}
+                      y={round2(cy - 8)}
                       textAnchor={labelRight ? "start" : "end"}
                       fill="var(--fg)"
                       className="font-mono text-[10.5px] font-medium"
