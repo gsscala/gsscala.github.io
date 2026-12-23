@@ -84,7 +84,8 @@ function wrapOffsets(
 function createGraph(width: number, height: number, seed: number): GraphState {
   const rng = mulberry32(seed);
   const isCompact = width < 640;
-  const count = isCompact ? 22 : 44;
+  const rawCount = Math.round((width * height) / 18500);
+  const count = Math.max(22, Math.min(72, rawCount - (rawCount % 2)));
   const nodes: SimNode[] = [];
 
   for (let i = 0; i < count; i++) {
@@ -212,7 +213,6 @@ export function HeroNetworkCanvas() {
   const flipsRef = useRef(0);
   const scrollVelRef = useRef(0);
   const lastScrollYRef = useRef(0);
-  const sizeRef = useRef({ w: 1200, h: 680 });
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -230,14 +230,12 @@ export function HeroNetworkCanvas() {
     let rafId = 0;
 
     const resize = () => {
-      const rect = canvas.getBoundingClientRect();
-      width = Math.max(320, rect.width);
-      height = Math.max(420, rect.height);
+      width = Math.max(320, window.innerWidth);
+      height = Math.max(420, window.innerHeight);
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      sizeRef.current = { w: width, h: height };
       if (graphRef.current) {
         graphRef.current = {
           ...graphRef.current,
@@ -525,24 +523,59 @@ export function HeroNetworkCanvas() {
       rafId = requestAnimationFrame(draw);
     };
 
-    rafId = requestAnimationFrame(draw);
-    return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener("resize", resize);
-      window.removeEventListener("scroll", onScroll);
+    const isBackgroundTarget = (target: EventTarget | null) =>
+      !(target instanceof Element) ||
+      !target.closest(".card, a, button, input, select, textarea, header, footer");
+
+    const updatePointer = (e: PointerEvent, reset: boolean) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const ptr = pointerRef.current;
+      const isTouch = e.pointerType !== "mouse";
+      if (reset || !ptr.active) {
+        ptr.vx = 0;
+        ptr.vy = 0;
+      } else {
+        ptr.vx = ptr.vx * 0.5 + (x - ptr.x) * 0.5;
+        ptr.vy = ptr.vy * 0.5 + (y - ptr.y) * 0.5;
+      }
+      ptr.x = x;
+      ptr.y = y;
+      ptr.active = true;
+      ptr.isTouch = isTouch;
+      const g = graphRef.current;
+      const hit =
+        g && isBackgroundTarget(e.target)
+          ? findNearestNode(g.nodes, x, y, isTouch ? 60 : 80, width, height)
+          : -1;
+      hoveredRef.current = hit;
     };
-  }, []);
 
-  function handleCanvasClick(e: React.MouseEvent<HTMLCanvasElement>) {
-    const canvas = canvasRef.current;
-    const g = graphRef.current;
-    if (!canvas || !g) return;
-    const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+    const endPointer = (e: PointerEvent | null, force: boolean) => {
+      const ptr = pointerRef.current;
+      if (force || (e && e.pointerType !== "mouse")) {
+        ptr.active = false;
+        ptr.vx = 0;
+        ptr.vy = 0;
+        hoveredRef.current = -1;
+      }
+    };
 
-    const nearest = findNearestNode(g.nodes, x, y, 88, sizeRef.current.w, sizeRef.current.h);
-    if (nearest >= 0) {
+    const onPointerMove = (e: PointerEvent) => updatePointer(e, false);
+    const onPointerDown = (e: PointerEvent) => updatePointer(e, true);
+    const onPointerUp = (e: PointerEvent) => endPointer(e, false);
+    const onPointerCancel = (e: PointerEvent) => endPointer(e, true);
+    const onLeave = () => endPointer(null, true);
+
+    const onClick = (e: MouseEvent) => {
+      const g = graphRef.current;
+      if (!g || !isBackgroundTarget(e.target)) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const nearest = findNearestNode(g.nodes, x, y, 88, width, height);
+      if (nearest < 0) return;
       const next = flipNodePolarity(g, nearest);
       graphRef.current = next;
       const flipped = next.nodes[nearest];
@@ -562,78 +595,36 @@ export function HeroNetworkCanvas() {
       });
       flipsRef.current += 1;
       canvas.dataset.flips = String(flipsRef.current);
-    }
-  }
+    };
 
-  function updatePointer(e: React.PointerEvent<HTMLCanvasElement>, reset: boolean) {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const ptr = pointerRef.current;
-    const isTouch = e.pointerType !== "mouse";
-    if (reset || !ptr.active) {
-      ptr.vx = 0;
-      ptr.vy = 0;
-    } else {
-      ptr.vx = ptr.vx * 0.5 + (x - ptr.x) * 0.5;
-      ptr.vy = ptr.vy * 0.5 + (y - ptr.y) * 0.5;
-    }
-    ptr.x = x;
-    ptr.y = y;
-    ptr.active = true;
-    ptr.isTouch = isTouch;
-    const g = graphRef.current;
-    const hit = g ? findNearestNode(
-          g.nodes,
-          x,
-          y,
-          isTouch ? 60 : 80,
-          sizeRef.current.w,
-          sizeRef.current.h
-        ) : -1;
-    hoveredRef.current = hit;
-    if (!isTouch) {
-      e.currentTarget.style.cursor = hit >= 0 ? "pointer" : "crosshair";
-    }
-  }
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("pointerdown", onPointerDown, { passive: true });
+    window.addEventListener("pointerup", onPointerUp, { passive: true });
+    window.addEventListener("pointercancel", onPointerCancel, { passive: true });
+    window.addEventListener("blur", onLeave);
+    document.documentElement.addEventListener("mouseleave", onLeave);
+    window.addEventListener("click", onClick);
 
-  function endPointer(e: React.PointerEvent<HTMLCanvasElement>, force: boolean) {
-    const ptr = pointerRef.current;
-    if (force || e.pointerType !== "mouse") {
-      ptr.active = false;
-      ptr.vx = 0;
-      ptr.vy = 0;
-      hoveredRef.current = -1;
-    }
-    if (e.pointerType === "mouse") {
-      e.currentTarget.style.cursor = "crosshair";
-    }
-  }
+    rafId = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerCancel);
+      window.removeEventListener("blur", onLeave);
+      document.documentElement.removeEventListener("mouseleave", onLeave);
+      window.removeEventListener("click", onClick);
+    };
+  }, []);
 
   return (
-    <>
-      <canvas
-        ref={canvasRef}
-        onClick={handleCanvasClick}
-        onPointerDown={(e) => updatePointer(e, true)}
-        onPointerMove={(e) => updatePointer(e, false)}
-        onPointerUp={(e) => endPointer(e, false)}
-        onPointerCancel={(e) => endPointer(e, true)}
-        onPointerLeave={(e) => endPointer(e, true)}
-        aria-label="Interactive signed network. Move, touch, or slide across it to push the nodes around, and click or tap a node to flip its polarity."
-        className="absolute inset-0 h-full w-full cursor-crosshair"
-        style={{ touchAction: "pan-y" }}
-      />
-
-      {/* Soft center vignette so editorial typography stays razor-sharp */}
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(ellipse 68% 66% at 50% 48%, color-mix(in srgb, var(--bg) 93%, transparent) 0%, color-mix(in srgb, var(--bg) 62%, transparent) 64%, transparent 100%)",
-        }}
-        aria-hidden="true"
-      />
-    </>
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-0 h-full w-full"
+    />
   );
 }

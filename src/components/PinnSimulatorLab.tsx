@@ -128,7 +128,7 @@ export function PinnSimulatorLab() {
   const glitchW = round2(0.16 * innerW);
 
   return (
-    <div className="border border-[var(--border)] bg-[var(--panel)]">
+    <div className="card">
       {/* Header */}
       <div className="flex flex-col justify-between gap-4 border-b border-[var(--border)] px-5 py-5 sm:flex-row sm:items-end sm:px-7">
         <div>

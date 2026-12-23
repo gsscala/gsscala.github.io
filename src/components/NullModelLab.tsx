@@ -62,7 +62,7 @@ export function NullModelLab() {
   const rowY = [46, 102, 158, 214];
 
   return (
-    <div className="border border-[var(--border)] bg-[var(--panel)]">
+    <div className="card">
       {/* Header strip */}
       <div className="flex flex-col justify-between gap-4 border-b border-[var(--border)] px-5 py-5 sm:flex-row sm:items-end sm:px-7">
         <div>

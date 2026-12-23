@@ -16,6 +16,7 @@
   --negative: #be123c;
   --amber: #b45309;
   --canvas-bg: #f7f6f2;
+  --card-bg: rgba(255, 255, 255, 0.84);
 }
 
 .dark {
@@ -32,6 +33,7 @@
   --negative: #fb7185;
   --amber: #fbbf24;
   --canvas-bg: #08080a;
+  --card-bg: rgba(16, 16, 19, 0.84);
 }
 
 @theme inline {
@@ -72,4 +74,10 @@ body::before {
 ::selection {
   background-color: color-mix(in srgb, var(--accent) 22%, transparent);
   color: var(--fg);
+}
+
+/* Translucent card: the network shows faintly through, content stays fully opaque */
+.card {
+  background-color: var(--card-bg);
+  border: 1px solid var(--border);
 }

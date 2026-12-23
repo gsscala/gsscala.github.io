@@ -32,17 +32,17 @@ export default function Home() {
 
   return (
     <div className="min-h-screen">
+      <HeroNetworkCanvas />
+      <div className="relative z-10">
       <TopBar />
 
       {/* Hero Stage: Live Signed-Network Physics Simulation */}
       <section
         id="overview"
-        className="relative flex flex-col justify-center overflow-hidden border-b border-[var(--border)] sm:min-h-[76vh]"
+        className="relative flex flex-col justify-center sm:min-h-[76vh]"
       >
-        <HeroNetworkCanvas />
-
-        <div className="pointer-events-none relative z-10 mx-auto w-full max-w-[1200px] px-4 pt-14 pb-12 sm:px-8 sm:pt-20 sm:pb-14">
-          <div className="mx-auto max-w-4xl text-center">
+        <div className="relative mx-auto w-full max-w-[1200px] px-4 pt-10 pb-10 sm:px-8 sm:pt-14 sm:pb-12">
+          <div className="card mx-auto max-w-4xl px-5 py-10 text-center sm:px-12 sm:py-14">
             <div className="mx-auto mb-6 w-fit">
               {portraitSrc ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -72,7 +72,7 @@ export default function Home() {
               {SITE.intro}
             </p>
 
-            <div className="pointer-events-auto mt-9 flex flex-wrap items-center justify-center gap-2.5">
+            <div className="mt-9 flex flex-wrap items-center justify-center gap-2.5">
               <a
                 href="#labs"
                 className="inline-flex items-center gap-2 rounded bg-[var(--fg)] px-4 py-2 font-mono text-xs font-medium text-[var(--bg)] transition-opacity hover:opacity-85"
@@ -111,7 +111,7 @@ export default function Home() {
             </div>
           </div>
 
-          <dl className="mx-auto mt-14 grid max-w-3xl grid-cols-2 divide-y divide-[var(--border)] border-t border-b border-[var(--border)] bg-[var(--bg)]/70 backdrop-blur-sm sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+          <dl className="card mx-auto mt-6 grid max-w-3xl grid-cols-2 divide-y divide-[var(--border)] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
             {[
               { k: "Class Rank", v: "#1 / 97" },
               { k: "GPA", v: "3.8 / 4.0" },
@@ -133,8 +133,8 @@ export default function Home() {
 
       <main className="mx-auto max-w-[1200px] px-4 sm:px-8">
         {/* 01 Interactive Research Laboratories */}
-        <section id="labs" className="scroll-mt-20 pt-12 pb-20 sm:pt-16 sm:pb-24">
-          <div className="mb-12 flex flex-col justify-between gap-4 border-b border-[var(--border)] pb-6 sm:flex-row sm:items-end">
+        <section id="labs" className="scroll-mt-20 pt-4 pb-10 sm:pt-6 sm:pb-14">
+          <div className="card mb-6 flex flex-col justify-between gap-4 px-5 py-5 sm:flex-row sm:items-end sm:px-7">
             <div>
               <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent)]">
                 01 / Interactive Research Labs
@@ -149,7 +149,7 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="space-y-12">
+          <div className="space-y-8">
             <div id="lab-null-model" className="scroll-mt-20">
               <NullModelLab />
             </div>
@@ -165,9 +165,9 @@ export default function Home() {
         {/* 02 Experience */}
         <section
           id="experience"
-          className="scroll-mt-20 border-t border-[var(--border)] py-20 sm:py-24"
+          className="scroll-mt-20 py-10 sm:py-14"
         >
-          <div className="mb-12 flex flex-col justify-between gap-4 border-b border-[var(--border)] pb-6 sm:flex-row sm:items-end">
+          <div className="card mb-6 flex flex-col justify-between gap-4 px-5 py-5 sm:flex-row sm:items-end sm:px-7">
             <div>
               <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent)]">
                 02 / Experience
@@ -182,11 +182,11 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="divide-y divide-[var(--border)]">
+          <div className="space-y-6">
             {EXPERIENCE.map((item) => (
               <article
                 key={item.company}
-                className="grid grid-cols-1 gap-4 py-10 first:pt-2 last:pb-0 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-12"
+                className="card grid grid-cols-1 gap-4 px-5 py-7 sm:px-7 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-12"
               >
                 <div className="space-y-1.5 lg:sticky lg:top-20 lg:self-start">
                   <h3 className="font-serif text-3xl font-normal tracking-tight text-[var(--fg)]">
@@ -228,9 +228,9 @@ export default function Home() {
         {/* 03 Engineering / Open Source */}
         <section
           id="engineering"
-          className="scroll-mt-20 border-t border-[var(--border)] py-20 sm:py-24"
+          className="scroll-mt-20 py-10 sm:py-14"
         >
-          <div className="mb-10 flex flex-col justify-between gap-4 border-b border-[var(--border)] pb-6 sm:flex-row sm:items-end">
+          <div className="card mb-6 flex flex-col justify-between gap-4 px-5 py-5 sm:flex-row sm:items-end sm:px-7">
             <div>
               <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent)]">
                 03 / Open Source
@@ -250,14 +250,14 @@ export default function Home() {
             </a>
           </div>
 
-          <div className="divide-y divide-[var(--border)] border-b border-[var(--border)]">
+          <div className="card divide-y divide-[var(--border)]">
             {REPOSITORIES.map((repo) => (
               <a
                 key={repo.name}
                 href={repo.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group grid grid-cols-1 gap-2 py-6 transition-colors hover:bg-[var(--surface)]/50 sm:grid-cols-[220px_minmax(0,1fr)_auto] sm:items-baseline sm:gap-8 sm:px-3"
+                className="group grid grid-cols-1 gap-2 py-6 transition-colors hover:bg-[var(--surface)]/50 sm:grid-cols-[220px_minmax(0,1fr)_auto] sm:items-baseline sm:gap-8 px-5 sm:px-7"
               >
                 <span className="font-mono text-sm font-medium text-[var(--fg)] group-hover:text-[var(--accent)]">
                   {repo.name}
@@ -281,9 +281,9 @@ export default function Home() {
         {/* 04 Education, Honors & Stack */}
         <section
           id="education"
-          className="scroll-mt-20 border-t border-[var(--border)] py-20 sm:py-24"
+          className="scroll-mt-20 py-10 sm:py-14"
         >
-          <div className="mb-10 border-b border-[var(--border)] pb-6">
+          <div className="card mb-6 px-5 py-5 sm:px-7">
             <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent)]">
               04 / Foundation
             </p>
@@ -292,7 +292,7 @@ export default function Home() {
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 gap-10 border-b border-[var(--border)] pb-10 lg:grid-cols-2">
+          <div className="card mb-6 grid grid-cols-1 gap-10 px-5 py-7 sm:px-7 lg:grid-cols-2">
             <div>
               <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--fg-muted)]">
                 {EDUCATION.period}
@@ -326,7 +326,7 @@ export default function Home() {
             </div>
           </div>
 
-          <dl className="divide-y divide-[var(--border)]">
+          <dl className="card divide-y divide-[var(--border)] px-5 sm:px-7">
             <div className="grid grid-cols-1 gap-1 py-4 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-8">
               <dt className="font-mono text-xs text-[var(--fg-muted)]">Languages spoken</dt>
               <dd className="text-sm text-[var(--fg-secondary)]">{LANGUAGES_NOTE}</dd>
@@ -344,8 +344,9 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="border-t border-[var(--border)]">
-        <div className="mx-auto flex max-w-[1200px] flex-col items-start justify-between gap-4 px-4 py-10 text-xs text-[var(--fg-muted)] sm:flex-row sm:items-center sm:px-8">
+      <footer className="pb-6">
+        <div className="mx-auto max-w-[1200px] px-4 sm:px-8">
+        <div className="card flex flex-col items-start justify-between gap-4 px-5 py-6 text-xs text-[var(--fg-muted)] sm:flex-row sm:items-center sm:px-7">
           <p className="font-mono">{SITE.name}</p>
           <div className="flex flex-wrap items-center gap-5 font-mono">
             <a href={`mailto:${SITE.email}`} className="hover:text-[var(--fg)]">
@@ -377,7 +378,9 @@ export default function Home() {
             </a>
           </div>
         </div>
+        </div>
       </footer>
+      </div>
     </div>
   );
 }
