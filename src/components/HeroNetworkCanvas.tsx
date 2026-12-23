@@ -180,6 +180,8 @@ export function HeroNetworkCanvas() {
   const ripplesRef = useRef<ClickRipple[]>([]);
   const reducedMotionRef = useRef(false);
   const flipsRef = useRef(0);
+  const scrollVelRef = useRef(0);
+  const lastScrollYRef = useRef(0);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -216,6 +218,15 @@ export function HeroNetworkCanvas() {
 
     resize();
     window.addEventListener("resize", resize);
+
+    lastScrollYRef.current = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      const dy = y - lastScrollYRef.current;
+      lastScrollYRef.current = y;
+      scrollVelRef.current = Math.max(-45, Math.min(45, scrollVelRef.current + dy * 0.45));
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
 
     const draw = () => {
       const g = graphRef.current;
@@ -266,15 +277,23 @@ export function HeroNetworkCanvas() {
           const isCompact = width < 640;
           const margin = isCompact ? 34 : 76;
           const fieldR = isCompact ? 330 : 440;
+          const sv = scrollVelRef.current;
+          const hasScrollImpulse = Math.abs(sv) > 0.05;
           // Let swipe velocity fade so a quick flick leaves a short organic wake.
           ptr.vx *= 0.82;
           ptr.vy *= 0.82;
           const maxSpeed = 6.5;
-          for (const n of nodes) {
+          for (let i = 0; i < nodes.length; i++) {
+            const n = nodes[i];
             const cx = n.faction === 1 ? width * 0.17 : width * 0.83;
             const cy = height * 0.49;
             n.vx += (cx - n.x) * 0.0011;
             n.vy += (cy - n.y) * 0.00085;
+
+            if (hasScrollImpulse) {
+              n.vy -= sv * (0.045 + n.radius * 0.012);
+              n.vx += Math.sin(n.y * 0.018 + i) * sv * 0.014;
+            }
 
             if (n.x < margin) n.vx += (margin - n.x) * 0.004;
             if (n.x > width - margin) n.vx -= (n.x - (width - margin)) * 0.004;
@@ -306,6 +325,11 @@ export function HeroNetworkCanvas() {
             }
             n.x += n.vx;
             n.y += n.vy;
+          }
+          if (hasScrollImpulse) {
+            scrollVelRef.current *= 0.84;
+          } else {
+            scrollVelRef.current = 0;
           }
         }
 
@@ -417,6 +441,7 @@ export function HeroNetworkCanvas() {
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
+      window.removeEventListener("scroll", onScroll);
     };
   }, []);
 
