@@ -265,7 +265,7 @@ export function HeroNetworkCanvas() {
           const ptr = pointerRef.current;
           const isCompact = width < 640;
           const margin = isCompact ? 34 : 76;
-          const fieldR = isCompact ? 165 : 220;
+          const fieldR = isCompact ? 330 : 440;
           // Let swipe velocity fade so a quick flick leaves a short organic wake.
           ptr.vx *= 0.82;
           ptr.vy *= 0.82;
@@ -354,19 +354,19 @@ export function HeroNetworkCanvas() {
         const ptr = pointerRef.current;
         if (ptr.active) {
           const accent = isDark ? "124, 178, 255" : "29, 78, 216";
-          const ringR = width < 640 ? 165 : 220;
+          const ringR = width < 640 ? 330 : 440;
           ctx.beginPath();
-          ctx.arc(ptr.x, ptr.y, ringR * 0.55, 0, Math.PI * 2);
+          ctx.arc(ptr.x, ptr.y, ringR * 0.35, 0, Math.PI * 2);
           ctx.strokeStyle = `rgba(${accent}, 0.10)`;
           ctx.lineWidth = 1;
           ctx.stroke();
           for (const n of g.nodes) {
             const d = Math.hypot(n.x - ptr.x, n.y - ptr.y);
-            if (d < 145) {
+            if (d < 290) {
               ctx.beginPath();
               ctx.moveTo(ptr.x, ptr.y);
               ctx.lineTo(n.x, n.y);
-              ctx.strokeStyle = `rgba(${accent}, ${(1 - d / 145) * 0.32})`;
+              ctx.strokeStyle = `rgba(${accent}, ${(1 - d / 290) * 0.32})`;
               ctx.lineWidth = 1;
               ctx.stroke();
             }
@@ -428,7 +428,7 @@ export function HeroNetworkCanvas() {
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
 
-    const nearest = findNearestNode(g.nodes, x, y, 44);
+    const nearest = findNearestNode(g.nodes, x, y, 88);
     if (nearest >= 0) {
       const next = flipNodePolarity(g, nearest);
       graphRef.current = next;
@@ -470,7 +470,7 @@ export function HeroNetworkCanvas() {
     ptr.active = true;
     ptr.isTouch = isTouch;
     const g = graphRef.current;
-    const hit = g ? findNearestNode(g.nodes, x, y, isTouch ? 30 : 40) : -1;
+    const hit = g ? findNearestNode(g.nodes, x, y, isTouch ? 60 : 80) : -1;
     hoveredRef.current = hit;
     if (!isTouch) {
       e.currentTarget.style.cursor = hit >= 0 ? "pointer" : "crosshair";

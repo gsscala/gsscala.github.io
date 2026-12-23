@@ -37,11 +37,11 @@ export default function Home() {
       {/* Hero Stage: Live Signed-Network Physics Simulation */}
       <section
         id="overview"
-        className="relative flex min-h-[84vh] flex-col justify-center overflow-hidden border-b border-[var(--border)]"
+        className="relative flex flex-col justify-center overflow-hidden border-b border-[var(--border)] sm:min-h-[76vh]"
       >
         <HeroNetworkCanvas />
 
-        <div className="pointer-events-none relative z-10 mx-auto w-full max-w-[1200px] px-4 pt-16 pb-24 sm:px-8 sm:pt-20 sm:pb-28">
+        <div className="pointer-events-none relative z-10 mx-auto w-full max-w-[1200px] px-4 pt-14 pb-12 sm:px-8 sm:pt-20 sm:pb-14">
           <div className="mx-auto max-w-4xl text-center">
             <div className="mx-auto mb-6 w-fit">
               {portraitSrc ? (
@@ -133,7 +133,7 @@ export default function Home() {
 
       <main className="mx-auto max-w-[1200px] px-4 sm:px-8">
         {/* 01 Interactive Research Laboratories */}
-        <section id="labs" className="scroll-mt-20 py-20 sm:py-24">
+        <section id="labs" className="scroll-mt-20 pt-12 pb-20 sm:pt-16 sm:pb-24">
           <div className="mb-12 flex flex-col justify-between gap-4 border-b border-[var(--border)] pb-6 sm:flex-row sm:items-end">
             <div>
               <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent)]">
