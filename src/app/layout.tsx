@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Newsreader } from "next/font/google";
+import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import { SITE } from "@/data/profile";
 import "./globals.css";
 
-const newsreader = Newsreader({
+const instrumentSerif = Instrument_Serif({
   variable: "--font-serif",
   subsets: ["latin"],
+  weight: "400",
   style: ["normal", "italic"],
 });
 
@@ -20,11 +21,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: `${SITE.name}`,
+  title: `${SITE.name} | ${SITE.handle}`,
   description: SITE.intro,
   metadataBase: new URL(`https://${SITE.domain}`),
   openGraph: {
-    title: `${SITE.name}`,
+    title: `${SITE.name} | ${SITE.handle}`,
     description: SITE.intro,
     url: `https://${SITE.domain}`,
     siteName: SITE.domain,
@@ -32,17 +33,19 @@ export const metadata: Metadata = {
   },
 };
 
+// Default to dark ("obsidian") on first visit, respect explicit user choice.
 const themeInitScript = `
 (function() {
   try {
     var stored = localStorage.getItem('theme');
-    var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    if (stored === 'dark' || (!stored && prefersDark)) {
-      document.documentElement.classList.add('dark');
-    } else {
+    if (stored === 'light') {
       document.documentElement.classList.remove('dark');
+    } else {
+      document.documentElement.classList.add('dark');
     }
-  } catch (e) {}
+  } catch (e) {
+    document.documentElement.classList.add('dark');
+  }
 })();
 `;
 
@@ -55,7 +58,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${newsreader.variable} ${geistSans.variable} ${geistMono.variable}`}
+      className={`${instrumentSerif.variable} ${geistSans.variable} ${geistMono.variable} dark`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />

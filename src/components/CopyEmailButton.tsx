@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Check, Copy } from "lucide-react";
 
 interface CopyEmailButtonProps {
   email: string;
@@ -23,9 +24,19 @@ export function CopyEmailButton({ email }: CopyEmailButtonProps) {
     <button
       type="button"
       onClick={handleCopy}
-      className="cursor-pointer text-left font-mono text-xs text-[var(--fg-muted)] underline decoration-[var(--border-strong)] underline-offset-4 transition-colors hover:text-[var(--fg)] hover:decoration-[var(--fg)]"
+      className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-[var(--border)] bg-[var(--bg)]/85 px-3.5 py-2 font-mono text-xs text-[var(--fg-secondary)] backdrop-blur-sm transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
     >
-      {copied ? "Copied email" : email}
+      {copied ? (
+        <>
+          <Check className="h-3.5 w-3.5 text-[var(--positive)]" aria-hidden="true" />
+          Copied
+        </>
+      ) : (
+        <>
+          <Copy className="h-3.5 w-3.5 text-[var(--fg-muted)]" aria-hidden="true" />
+          {email}
+        </>
+      )}
     </button>
   );
 }
