@@ -235,12 +235,7 @@ export function HeroNetworkCanvas() {
     let height = 680;
     let rafId = 0;
 
-    const syncCanvasPosition = () => {
-      canvas.style.transform = `translate3d(0, ${window.scrollY}px, 0)`;
-    };
-
     const resize = () => {
-      syncCanvasPosition();
       const rect = canvas.getBoundingClientRect();
       const nextW = Math.max(320, rect.width);
       const nextH = Math.max(420, rect.height);
@@ -275,7 +270,6 @@ export function HeroNetworkCanvas() {
 
     lastScrollYRef.current = window.scrollY;
     const onScroll = () => {
-      syncCanvasPosition();
       const y = window.scrollY;
       const dy = y - lastScrollYRef.current;
       lastScrollYRef.current = y;
@@ -284,7 +278,6 @@ export function HeroNetworkCanvas() {
     window.addEventListener("scroll", onScroll, { passive: true });
 
     const draw = () => {
-      syncCanvasPosition();
       const g = graphRef.current;
       if (g) {
         const isDark = document.documentElement.classList.contains("dark");
@@ -680,16 +673,18 @@ export function HeroNetworkCanvas() {
   }, []);
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-      <canvas
-        ref={canvasRef}
-        aria-hidden="true"
-        className="absolute left-0 w-full will-change-transform"
-        style={{
-          top: "-100px",
-          height: "calc(100lvh + 280px)",
-        }}
-      />
+    <div className="pointer-events-none absolute inset-0 z-0">
+      <div className="sticky top-0 h-[100lvh] w-full">
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className="absolute left-0 w-full"
+          style={{
+            top: "-60px",
+            height: "calc(100lvh + 100px)",
+          }}
+        />
+      </div>
     </div>
   );
 }
