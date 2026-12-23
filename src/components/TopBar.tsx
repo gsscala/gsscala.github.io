@@ -32,7 +32,7 @@ export function TopBar() {
   }, []);
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-40 border-b border-[var(--border)]/80 bg-[var(--bg)]/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+    <header className="relative z-40 border-b border-[var(--border)]/80 bg-[var(--bg)]/85 backdrop-blur-md md:fixed md:top-0 md:left-0 md:right-0">
       <div
         className="absolute top-0 left-0 h-[1.5px] bg-[var(--accent)] transition-[width] duration-75"
         style={{ width: `${(progress * 100).toFixed(2)}%` }}

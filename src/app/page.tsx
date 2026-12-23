@@ -31,9 +31,9 @@ export default function Home() {
   const portraitSrc = findPortraitPath();
 
   return (
-    <div className="min-h-screen">
+    <div className="relative min-h-screen">
       <HeroNetworkCanvas />
-      <div className="relative z-10 pt-[calc(3.5rem+env(safe-area-inset-top))]">
+      <div className="relative z-10 md:pt-14">
       <TopBar />
 
       {/* Hero Stage: Live Signed-Network Physics Simulation */}
