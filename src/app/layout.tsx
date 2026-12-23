@@ -61,6 +61,12 @@ export default function RootLayout({
       className={`${instrumentSerif.variable} ${geistSans.variable} ${geistMono.variable} dark`}
     >
       <head>
+        <link
+          rel="alternate"
+          type="text/plain"
+          href="/llms.txt"
+          title="Plain text profile for LLMs"
+        />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="min-h-screen antialiased">{children}</body>
