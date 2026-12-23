@@ -51,6 +51,36 @@ function mulberry32(seed: number) {
   };
 }
 
+function wrap(v: number, size: number): number {
+  return ((v % size) + size) % size;
+}
+
+function torusDelta(from: number, to: number, size: number): number {
+  let d = (to - from) % size;
+  if (d > size / 2) d -= size;
+  else if (d < -size / 2) d += size;
+  return d;
+}
+
+function wrapOffsets(
+  minX: number,
+  maxX: number,
+  minY: number,
+  maxY: number,
+  width: number,
+  height: number
+): [number, number][] {
+  const xs = [0];
+  if (minX < 0) xs.push(width);
+  if (maxX > width) xs.push(-width);
+  const ys = [0];
+  if (minY < 0) ys.push(height);
+  if (maxY > height) ys.push(-height);
+  const out: [number, number][] = [];
+  for (const ox of xs) for (const oy of ys) out.push([ox, oy]);
+  return out;
+}
+
 function createGraph(width: number, height: number, seed: number): GraphState {
   const rng = mulberry32(seed);
   const isCompact = width < 640;
@@ -59,17 +89,10 @@ function createGraph(width: number, height: number, seed: number): GraphState {
 
   for (let i = 0; i < count; i++) {
     const faction: 1 | -1 = i < count / 2 ? 1 : -1;
-    const angle = rng() * Math.PI * 2;
-    const spread = 0.14 + rng() * 0.18;
-    const cx = isCompact
-      ? width * (faction === 1 ? 0.25 : 0.75)
-      : faction === 1
-        ? width * 0.19
-        : width * 0.81;
-    const cy = height * (0.28 + rng() * 0.44);
+    const half = width / 2;
     nodes.push({
-      x: Math.max(70, Math.min(width - 70, cx + Math.cos(angle) * width * spread * 0.48)),
-      y: Math.max(70, Math.min(height - 90, cy + Math.sin(angle) * height * spread * 0.68)),
+      x: (faction === 1 ? 0 : half) + rng() * half,
+      y: rng() * height,
       vx: (rng() - 0.5) * 0.22,
       vy: (rng() - 0.5) * 0.22,
       faction,
@@ -97,8 +120,8 @@ function createGraph(width: number, height: number, seed: number): GraphState {
     const dists: { idx: number; d: number }[] = [];
     for (let j = 0; j < count; j++) {
       if (i === j) continue;
-      const dx = nodes[i].x - nodes[j].x;
-      const dy = nodes[i].y - nodes[j].y;
+      const dx = torusDelta(nodes[i].x, nodes[j].x, width);
+      const dy = torusDelta(nodes[i].y, nodes[j].y, height);
       dists.push({ idx: j, d: dx * dx + dy * dy });
     }
     dists.sort((p, q) => p.d - q.d);
@@ -138,7 +161,7 @@ function flipNodePolarity(g: GraphState, nodeIndex: number): GraphState {
           ...n,
           faction: (n.faction === 1 ? -1 : 1) as 1 | -1,
           vx: n.vx * 0.4,
-          vy: n.vy * 0.4 - 0.22,
+          vy: n.vy * 0.4 - 0.42,
         }
       : n
   );
@@ -150,12 +173,19 @@ function flipNodePolarity(g: GraphState, nodeIndex: number): GraphState {
   return { nodes, edges, triangles: g.triangles };
 }
 
-function findNearestNode(nodes: SimNode[], x: number, y: number, radius: number): number {
+function findNearestNode(
+  nodes: SimNode[],
+  x: number,
+  y: number,
+  radius: number,
+  width: number,
+  height: number
+): number {
   let nearest = -1;
   let bestD2 = radius * radius;
   for (let i = 0; i < nodes.length; i++) {
-    const dx = nodes[i].x - x;
-    const dy = nodes[i].y - y;
+    const dx = torusDelta(x, nodes[i].x, width);
+    const dy = torusDelta(y, nodes[i].y, height);
     const d2 = dx * dx + dy * dy;
     if (d2 < bestD2) {
       bestD2 = d2;
@@ -182,6 +212,7 @@ export function HeroNetworkCanvas() {
   const flipsRef = useRef(0);
   const scrollVelRef = useRef(0);
   const lastScrollYRef = useRef(0);
+  const sizeRef = useRef({ w: 1200, h: 680 });
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -206,7 +237,17 @@ export function HeroNetworkCanvas() {
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (!graphRef.current) {
+      sizeRef.current = { w: width, h: height };
+      if (graphRef.current) {
+        graphRef.current = {
+          ...graphRef.current,
+          nodes: graphRef.current.nodes.map((n) => ({
+            ...n,
+            x: wrap(n.x, width),
+            y: wrap(n.y, height),
+          })),
+        };
+      } else {
         const g = createGraph(width, height, 20261223);
         graphRef.current = g;
         if (g.nodes[0]) {
@@ -224,7 +265,7 @@ export function HeroNetworkCanvas() {
       const y = window.scrollY;
       const dy = y - lastScrollYRef.current;
       lastScrollYRef.current = y;
-      scrollVelRef.current = Math.max(-18, Math.min(18, scrollVelRef.current + dy * 0.18));
+      scrollVelRef.current = Math.max(-30, Math.min(30, scrollVelRef.current + dy * 0.3));
     };
     window.addEventListener("scroll", onScroll, { passive: true });
 
@@ -239,11 +280,11 @@ export function HeroNetworkCanvas() {
 
         if (!reducedMotionRef.current) {
           const { nodes, edges } = g;
-          // Gentle repulsion (prevents clumping without pushing to edges)
+          // Gentle repulsion (toroidal shortest-path distances)
           for (let i = 0; i < nodes.length; i++) {
             for (let j = i + 1; j < nodes.length; j++) {
-              const dx = nodes[j].x - nodes[i].x;
-              const dy = nodes[j].y - nodes[i].y;
+              const dx = torusDelta(nodes[i].x, nodes[j].x, width);
+              const dy = torusDelta(nodes[i].y, nodes[j].y, height);
               const d2 = dx * dx + dy * dy + 420;
               if (d2 > 34000) continue;
               const f = 58 / d2;
@@ -259,10 +300,10 @@ export function HeroNetworkCanvas() {
           for (const e of edges) {
             const u = nodes[e.a];
             const v = nodes[e.b];
-            const dx = v.x - u.x;
-            const dy = v.y - u.y;
+            const dx = torusDelta(u.x, v.x, width);
+            const dy = torusDelta(u.y, v.y, height);
             const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-            const target = e.sign === 1 ? 92 : 195;
+            const target = e.sign === 1 ? 95 : 195;
             const k = e.sign === 1 ? 0.0012 : 0.00042;
             const f = (dist - target) * k;
             const fx = (dx / dist) * f;
@@ -272,23 +313,21 @@ export function HeroNetworkCanvas() {
             v.vx -= fx;
             v.vy -= fy;
           }
-          // Soft faction wells + soft wall cushion + damping + pointer influence
           const ptr = pointerRef.current;
           const isCompact = width < 640;
-          const margin = isCompact ? 34 : 76;
           const fieldR = isCompact ? 330 : 440;
           const sv = scrollVelRef.current;
           const hasScrollImpulse = Math.abs(sv) > 0.05;
-          // Let swipe velocity fade so a quick flick leaves a short organic wake.
+          const t = performance.now();
           ptr.vx *= 0.82;
           ptr.vy *= 0.82;
-          const maxSpeed = 2.4;
+          const maxSpeed = 4.4;
           for (let i = 0; i < nodes.length; i++) {
             const n = nodes[i];
-            const cx = n.faction === 1 ? width * 0.17 : width * 0.83;
-            const cy = height * 0.49;
-            n.vx += (cx - n.x) * 0.0011;
-            n.vy += (cy - n.y) * 0.00085;
+
+            // Slight continuous drift, wrapping through the portal edges.
+            n.vx += 0.022 + Math.sin(t * 0.00028 + i * 0.73) * 0.012;
+            n.vy += 0.01 + Math.cos(t * 0.00023 + i * 0.91) * 0.012;
 
             let extVx = 0;
             let extVy = 0;
@@ -298,46 +337,39 @@ export function HeroNetworkCanvas() {
               extVx += Math.sin(n.y * 0.018 + i) * sv * 0.014;
             }
 
-            if (n.x < margin) n.vx += (margin - n.x) * 0.004;
-            if (n.x > width - margin) n.vx -= (n.x - (width - margin)) * 0.004;
-            if (n.y < margin) n.vy += (margin - n.y) * 0.004;
-            if (n.y > height - margin - 26) n.vy -= (n.y - (height - margin - 26)) * 0.004;
-
             if (ptr.active) {
-              const pdx = n.x - ptr.x;
-              const pdy = n.y - ptr.y;
+              const pdx = torusDelta(ptr.x, n.x, width);
+              const pdy = torusDelta(ptr.y, n.y, height);
               const pd2 = pdx * pdx + pdy * pdy;
               if (pd2 < fieldR * fieldR && pd2 > 1) {
                 const pd = Math.sqrt(pd2);
                 const falloff = (1 - pd / fieldR) ** 2;
-                // Radial part: nodes part around the pointer.
-                extVx += (pdx / pd) * falloff * 0.5;
-                extVy += (pdy / pd) * falloff * 0.5;
-                // Swipe wake: nodes get dragged along the direction of the gesture.
-                extVx += ptr.vx * falloff * 0.14;
-                extVy += ptr.vy * falloff * 0.14;
+                extVx += (pdx / pd) * falloff * 0.65;
+                extVy += (pdy / pd) * falloff * 0.65;
+                extVx += ptr.vx * falloff * 0.2;
+                extVy += ptr.vy * falloff * 0.2;
               }
             }
 
             const extMag = Math.hypot(extVx, extVy);
             if (extMag > 0) {
-              const scaled = Math.log1p(extMag * 0.7) * 0.28;
+              const scaled = Math.log1p(extMag * 1.1) * 0.65;
               n.vx += (extVx / extMag) * scaled;
               n.vy += (extVy / extMag) * scaled;
             }
 
-            n.vx *= 0.88;
-            n.vy *= 0.88;
+            n.vx *= 0.9;
+            n.vy *= 0.9;
             const speed = Math.hypot(n.vx, n.vy);
             if (speed > maxSpeed) {
               n.vx = (n.vx / speed) * maxSpeed;
               n.vy = (n.vy / speed) * maxSpeed;
             }
-            n.x += n.vx;
-            n.y += n.vy;
+            n.x = wrap(n.x + n.vx, width);
+            n.y = wrap(n.y + n.vy, height);
           }
           if (hasScrollImpulse) {
-            scrollVelRef.current *= 0.80;
+            scrollVelRef.current *= 0.83;
           } else {
             scrollVelRef.current = 0;
           }
@@ -346,32 +378,52 @@ export function HeroNetworkCanvas() {
         ctx.clearRect(0, 0, width, height);
 
         // Subtle balanced/unbalanced triangle wash
+        const maxTriEdge = Math.min(width, height) * 0.7;
         for (const t of g.triangles) {
           const a = g.nodes[t.a];
           const b = g.nodes[t.b];
           const c = g.nodes[t.c];
+          const bx = a.x + torusDelta(a.x, b.x, width);
+          const by = a.y + torusDelta(a.y, b.y, height);
+          const cx = a.x + torusDelta(a.x, c.x, width);
+          const cy = a.y + torusDelta(a.y, c.y, height);
+          if (
+            Math.hypot(bx - a.x, by - a.y) > maxTriEdge ||
+            Math.hypot(cx - a.x, cy - a.y) > maxTriEdge ||
+            Math.hypot(cx - bx, cy - by) > maxTriEdge
+          ) {
+            continue;
+          }
           const prod = g.edges[t.e1].sign * g.edges[t.e2].sign * g.edges[t.e3].sign;
-          ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
-          ctx.lineTo(c.x, c.y);
-          ctx.closePath();
           ctx.fillStyle =
             prod > 0
               ? `rgba(${posColor}, ${isDark ? 0.032 : 0.038})`
               : `rgba(${negColor}, ${isDark ? 0.052 : 0.055})`;
-          ctx.fill();
+          for (const [ox, oy] of wrapOffsets(
+            Math.min(a.x, bx, cx),
+            Math.max(a.x, bx, cx),
+            Math.min(a.y, by, cy),
+            Math.max(a.y, by, cy),
+            width,
+            height
+          )) {
+            ctx.beginPath();
+            ctx.moveTo(a.x + ox, a.y + oy);
+            ctx.lineTo(bx + ox, by + oy);
+            ctx.lineTo(cx + ox, cy + oy);
+            ctx.closePath();
+            ctx.fill();
+          }
         }
 
-        // Edges (brighten incident edges of hovered node)
+        // Edges (brighten incident edges of hovered node), drawn across portal seams
         const hovered = hoveredRef.current;
         for (const e of g.edges) {
           const a = g.nodes[e.a];
           const b = g.nodes[e.b];
+          const bx = a.x + torusDelta(a.x, b.x, width);
+          const by = a.y + torusDelta(a.y, b.y, height);
           const isIncident = hovered >= 0 && (e.a === hovered || e.b === hovered);
-          ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
           if (e.sign === 1) {
             ctx.setLineDash([]);
             ctx.strokeStyle = `rgba(${posColor}, ${isIncident ? 0.85 : isDark ? 0.28 : 0.26})`;
@@ -380,7 +432,19 @@ export function HeroNetworkCanvas() {
             ctx.strokeStyle = `rgba(${negColor}, ${isIncident ? 0.85 : isDark ? 0.28 : 0.28})`;
           }
           ctx.lineWidth = isIncident ? 1.8 : 1;
-          ctx.stroke();
+          for (const [ox, oy] of wrapOffsets(
+            Math.min(a.x, bx),
+            Math.max(a.x, bx),
+            Math.min(a.y, by),
+            Math.max(a.y, by),
+            width,
+            height
+          )) {
+            ctx.beginPath();
+            ctx.moveTo(a.x + ox, a.y + oy);
+            ctx.lineTo(bx + ox, by + oy);
+            ctx.stroke();
+          }
         }
         ctx.setLineDash([]);
 
@@ -395,11 +459,13 @@ export function HeroNetworkCanvas() {
           ctx.lineWidth = 1;
           ctx.stroke();
           for (const n of g.nodes) {
-            const d = Math.hypot(n.x - ptr.x, n.y - ptr.y);
+            const dx = torusDelta(ptr.x, n.x, width);
+            const dy = torusDelta(ptr.y, n.y, height);
+            const d = Math.hypot(dx, dy);
             if (d < 290) {
               ctx.beginPath();
               ctx.moveTo(ptr.x, ptr.y);
-              ctx.lineTo(n.x, n.y);
+              ctx.lineTo(ptr.x + dx, ptr.y + dy);
               ctx.strokeStyle = `rgba(${accent}, ${(1 - d / 290) * 0.32})`;
               ctx.lineWidth = 1;
               ctx.stroke();
@@ -420,23 +486,35 @@ export function HeroNetworkCanvas() {
           ctx.stroke();
         }
 
-        // Nodes
+        // Nodes (split across portal seams)
         for (let i = 0; i < g.nodes.length; i++) {
           const n = g.nodes[i];
           const isHovered = i === hovered;
-          if (isHovered) {
+          const reach = n.radius + 10;
+          for (const [ox, oy] of wrapOffsets(
+            n.x - reach,
+            n.x + reach,
+            n.y - reach,
+            n.y + reach,
+            width,
+            height
+          )) {
+            const nx = n.x + ox;
+            const ny = n.y + oy;
+            if (isHovered) {
+              ctx.beginPath();
+              ctx.arc(nx, ny, n.radius + 7, 0, Math.PI * 2);
+              ctx.strokeStyle = isDark
+                ? "rgba(241,240,236,0.55)"
+                : "rgba(18,18,17,0.45)";
+              ctx.lineWidth = 1.25;
+              ctx.stroke();
+            }
             ctx.beginPath();
-            ctx.arc(n.x, n.y, n.radius + 7, 0, Math.PI * 2);
-            ctx.strokeStyle = isDark
-              ? "rgba(241,240,236,0.55)"
-              : "rgba(18,18,17,0.45)";
-            ctx.lineWidth = 1.25;
-            ctx.stroke();
+            ctx.arc(nx, ny, isHovered ? n.radius + 1.5 : n.radius, 0, Math.PI * 2);
+            ctx.fillStyle = n.faction === 1 ? nodePos : nodeNeg;
+            ctx.fill();
           }
-          ctx.beginPath();
-          ctx.arc(n.x, n.y, isHovered ? n.radius + 1.5 : n.radius, 0, Math.PI * 2);
-          ctx.fillStyle = n.faction === 1 ? nodePos : nodeNeg;
-          ctx.fill();
         }
 
         if (g.nodes[0]) {
@@ -463,7 +541,7 @@ export function HeroNetworkCanvas() {
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
 
-    const nearest = findNearestNode(g.nodes, x, y, 88);
+    const nearest = findNearestNode(g.nodes, x, y, 88, sizeRef.current.w, sizeRef.current.h);
     if (nearest >= 0) {
       const next = flipNodePolarity(g, nearest);
       graphRef.current = next;
@@ -505,7 +583,14 @@ export function HeroNetworkCanvas() {
     ptr.active = true;
     ptr.isTouch = isTouch;
     const g = graphRef.current;
-    const hit = g ? findNearestNode(g.nodes, x, y, isTouch ? 60 : 80) : -1;
+    const hit = g ? findNearestNode(
+          g.nodes,
+          x,
+          y,
+          isTouch ? 60 : 80,
+          sizeRef.current.w,
+          sizeRef.current.h
+        ) : -1;
     hoveredRef.current = hit;
     if (!isTouch) {
       e.currentTarget.style.cursor = hit >= 0 ? "pointer" : "crosshair";
