@@ -203,7 +203,7 @@ function findNearestNode(
 }
 
 export function HeroNetworkCanvas() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const graphRef = useRef<GraphState | null>(null);
   const pointerRef = useRef({
     x: 0,
@@ -221,9 +221,10 @@ export function HeroNetworkCanvas() {
   const lastScrollYRef = useRef(0);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
+    const container = containerRef.current;
+    if (!container) return;
+    const buffer = document.createElement("canvas");
+    const ctx = buffer.getContext("2d");
     if (!ctx) return;
 
     const prefersReduced =
@@ -231,42 +232,89 @@ export function HeroNetworkCanvas() {
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     reducedMotionRef.current = !!prefersReduced;
 
-    let width = 1200;
-    let height = 680;
+    let width = 0;
+    let height = 0;
+    let tileH = Math.max(560, Math.min(960, Math.round(window.innerHeight)));
     let rafId = 0;
+    let forceBlitAll = true;
+    const tiles: { el: HTMLCanvasElement; ctx: CanvasRenderingContext2D }[] = [];
 
-    const resize = () => {
-      const rect = canvas.getBoundingClientRect();
-      const nextW = Math.max(320, rect.width);
-      const nextH = Math.max(420, rect.height);
-      if (graphRef.current && Math.abs(nextW - width) <= 2 && nextH <= height + 4) return;
-      width = nextW;
-      height = nextH;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (graphRef.current) {
-        graphRef.current = {
-          ...graphRef.current,
-          nodes: graphRef.current.nodes.map((n) => ({
-            ...n,
-            x: wrap(n.x, width),
-            y: wrap(n.y, height),
-          })),
-        };
-      } else {
-        const g = createGraph(width, height, 20261223);
-        graphRef.current = g;
-        if (g.nodes[0]) {
-          canvas.dataset.firstNode = `${Math.round(g.nodes[0].x)},${Math.round(g.nodes[0].y)}`;
+    const createTile = (index: number) => {
+      const el = document.createElement("canvas");
+      el.width = buffer.width;
+      el.height = buffer.height;
+      el.style.position = "absolute";
+      el.style.left = "0";
+      el.style.top = `${index * height}px`;
+      el.style.width = "100%";
+      el.style.height = `${height}px`;
+      el.style.display = "block";
+      const tCtx = el.getContext("2d");
+      if (!tCtx) return null;
+      container.appendChild(el);
+      return { el, ctx: tCtx };
+    };
+
+    const syncLayout = () => {
+      const nextW = Math.max(320, container.clientWidth);
+      const docH = Math.max(420, container.clientHeight);
+      const widthChanged = Math.abs(nextW - width) > 2;
+
+      if (!graphRef.current || widthChanged) {
+        if (widthChanged && width > 0) {
+          tileH = Math.max(560, Math.min(960, Math.round(window.innerHeight)));
         }
-        canvas.dataset.flips = "0";
+        width = nextW;
+        height = tileH;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        buffer.width = Math.floor(width * dpr);
+        buffer.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        if (graphRef.current) {
+          graphRef.current = {
+            ...graphRef.current,
+            nodes: graphRef.current.nodes.map((n) => ({
+              ...n,
+              x: wrap(n.x, width),
+              y: wrap(n.y, height),
+            })),
+          };
+        } else {
+          const g = createGraph(width, height, 20261223);
+          graphRef.current = g;
+          if (g.nodes[0]) {
+            container.dataset.firstNode = `${Math.round(g.nodes[0].x)},${Math.round(g.nodes[0].y)}`;
+          }
+          container.dataset.flips = "0";
+        }
+
+        for (let i = 0; i < tiles.length; i++) {
+          tiles[i].el.width = buffer.width;
+          tiles[i].el.height = buffer.height;
+          tiles[i].el.style.top = `${i * height}px`;
+          tiles[i].el.style.height = `${height}px`;
+        }
+        forceBlitAll = true;
+      }
+
+      const needed = Math.max(1, Math.ceil(docH / height));
+      while (tiles.length < needed) {
+        const tile = createTile(tiles.length);
+        if (!tile) break;
+        tiles.push(tile);
+        forceBlitAll = true;
+      }
+      while (tiles.length > needed) {
+        const removed = tiles.pop();
+        removed?.el.remove();
       }
     };
 
-    resize();
-    window.addEventListener("resize", resize);
+    syncLayout();
+    window.addEventListener("resize", syncLayout);
+    const ro = new ResizeObserver(syncLayout);
+    ro.observe(container);
 
     lastScrollYRef.current = window.scrollY;
     const onScroll = () => {
@@ -531,6 +579,16 @@ export function HeroNetworkCanvas() {
           }
         }
 
+        const viewTop = window.scrollY - 300;
+        const viewBottom = window.scrollY + window.innerHeight + 300;
+        for (let i = 0; i < tiles.length; i++) {
+          const tileTop = i * height;
+          if (forceBlitAll || (tileTop < viewBottom && tileTop + height > viewTop)) {
+            tiles[i].ctx.clearRect(0, 0, buffer.width, buffer.height);
+            tiles[i].ctx.drawImage(buffer, 0, 0);
+          }
+        }
+        forceBlitAll = false;
       }
 
       rafId = requestAnimationFrame(draw);
@@ -541,17 +599,17 @@ export function HeroNetworkCanvas() {
       !target.closest(".card, a, button, input, select, textarea, header, footer");
 
     const updatePointer = (e: PointerEvent, reset: boolean) => {
-      const rect = canvas.getBoundingClientRect();
+      const rect = container.getBoundingClientRect();
       const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
+      const y = wrap(e.clientY - rect.top, height);
       const ptr = pointerRef.current;
       const isTouch = e.pointerType !== "mouse";
       if (reset || !ptr.active) {
         ptr.vx = 0;
         ptr.vy = 0;
       } else {
-        ptr.vx = ptr.vx * 0.5 + (x - ptr.x) * 0.5;
-        ptr.vy = ptr.vy * 0.5 + (y - ptr.y) * 0.5;
+        ptr.vx = ptr.vx * 0.5 + torusDelta(ptr.x, x, width) * 0.5;
+        ptr.vy = ptr.vy * 0.5 + torusDelta(ptr.y, y, height) * 0.5;
       }
       ptr.x = x;
       ptr.y = y;
@@ -587,16 +645,16 @@ export function HeroNetworkCanvas() {
     const updateTouch = (e: TouchEvent, reset: boolean) => {
       const touch = e.touches[0];
       if (!touch) return;
-      const rect = canvas.getBoundingClientRect();
+      const rect = container.getBoundingClientRect();
       const x = touch.clientX - rect.left;
-      const y = touch.clientY - rect.top;
+      const y = wrap(touch.clientY - rect.top, height);
       const ptr = pointerRef.current;
       if (reset || !ptr.active) {
         ptr.vx = 0;
         ptr.vy = 0;
       } else {
-        ptr.vx = ptr.vx * 0.5 + (x - ptr.x) * 0.5;
-        ptr.vy = ptr.vy * 0.5 + (y - ptr.y) * 0.5;
+        ptr.vx = ptr.vx * 0.5 + torusDelta(ptr.x, x, width) * 0.5;
+        ptr.vy = ptr.vy * 0.5 + torusDelta(ptr.y, y, height) * 0.5;
       }
       ptr.x = x;
       ptr.y = y;
@@ -615,9 +673,9 @@ export function HeroNetworkCanvas() {
     const onClick = (e: MouseEvent) => {
       const g = graphRef.current;
       if (!g || !isBackgroundTarget(e.target)) return;
-      const rect = canvas.getBoundingClientRect();
+      const rect = container.getBoundingClientRect();
       const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
+      const y = wrap(e.clientY - rect.top, height);
       const nearest = findNearestNode(g.nodes, x, y, 88, width, height);
       if (nearest < 0) return;
       const next = flipNodePolarity(g, nearest);
@@ -638,7 +696,7 @@ export function HeroNetworkCanvas() {
               : "29, 78, 216",
       });
       flipsRef.current += 1;
-      canvas.dataset.flips = String(flipsRef.current);
+      container.dataset.flips = String(flipsRef.current);
     };
 
     window.addEventListener("pointermove", onPointerMove, { passive: true });
@@ -656,7 +714,8 @@ export function HeroNetworkCanvas() {
     rafId = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(rafId);
-      window.removeEventListener("resize", resize);
+      ro.disconnect();
+      window.removeEventListener("resize", syncLayout);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerdown", onPointerDown);
@@ -669,22 +728,15 @@ export function HeroNetworkCanvas() {
       window.removeEventListener("blur", onLeave);
       document.documentElement.removeEventListener("mouseleave", onLeave);
       window.removeEventListener("click", onClick);
+      container.replaceChildren();
     };
   }, []);
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-0">
-      <div className="sticky top-0 h-[100lvh] w-full">
-        <canvas
-          ref={canvasRef}
-          aria-hidden="true"
-          className="absolute left-0 w-full"
-          style={{
-            top: "-60px",
-            height: "calc(100lvh + 100px)",
-          }}
-        />
-      </div>
-    </div>
+    <div
+      ref={containerRef}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+    />
   );
 }
