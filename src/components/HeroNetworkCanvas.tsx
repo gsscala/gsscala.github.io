@@ -290,9 +290,12 @@ export function HeroNetworkCanvas() {
             n.vx += (cx - n.x) * 0.0011;
             n.vy += (cy - n.y) * 0.00085;
 
+            let extVx = 0;
+            let extVy = 0;
+
             if (hasScrollImpulse) {
-              n.vy -= sv * (0.045 + n.radius * 0.012);
-              n.vx += Math.sin(n.y * 0.018 + i) * sv * 0.014;
+              extVy -= sv * (0.045 + n.radius * 0.012);
+              extVx += Math.sin(n.y * 0.018 + i) * sv * 0.014;
             }
 
             if (n.x < margin) n.vx += (margin - n.x) * 0.004;
@@ -308,12 +311,19 @@ export function HeroNetworkCanvas() {
                 const pd = Math.sqrt(pd2);
                 const falloff = (1 - pd / fieldR) ** 2;
                 // Radial part: nodes part around the pointer.
-                n.vx += (pdx / pd) * falloff * 0.5;
-                n.vy += (pdy / pd) * falloff * 0.5;
+                extVx += (pdx / pd) * falloff * 0.5;
+                extVy += (pdy / pd) * falloff * 0.5;
                 // Swipe wake: nodes get dragged along the direction of the gesture.
-                n.vx += ptr.vx * falloff * 0.14;
-                n.vy += ptr.vy * falloff * 0.14;
+                extVx += ptr.vx * falloff * 0.14;
+                extVy += ptr.vy * falloff * 0.14;
               }
+            }
+
+            const extMag = Math.hypot(extVx, extVy);
+            if (extMag > 0) {
+              const scaled = Math.log1p(extMag * 1.4) * 1.15;
+              n.vx += (extVx / extMag) * scaled;
+              n.vy += (extVy / extMag) * scaled;
             }
 
             n.vx *= 0.91;
