@@ -32,7 +32,7 @@ export default function Home() {
 
   return (
     <div className="min-h-screen">
-      <TopBar portraitSrc={portraitSrc} />
+      <TopBar />
 
       {/* Hero Stage: Live Signed-Network Physics Simulation */}
       <section
@@ -346,9 +346,7 @@ export default function Home() {
 
       <footer className="border-t border-[var(--border)]">
         <div className="mx-auto flex max-w-[1200px] flex-col items-start justify-between gap-4 px-4 py-10 text-xs text-[var(--fg-muted)] sm:flex-row sm:items-center sm:px-8">
-          <p className="font-mono">
-            {SITE.name} &middot; {SITE.domain}
-          </p>
+          <p className="font-mono">{SITE.name}</p>
           <div className="flex flex-wrap items-center gap-5 font-mono">
             <a href={`mailto:${SITE.email}`} className="hover:text-[var(--fg)]">
               Email
@@ -377,12 +375,6 @@ export default function Home() {
             >
               CV
             </a>
-            <span>
-              <kbd className="rounded border border-[var(--border)] px-1 py-0.5 text-[10px]">
-                ⌘K
-              </kbd>{" "}
-              menu
-            </span>
           </div>
         </div>
       </footer>

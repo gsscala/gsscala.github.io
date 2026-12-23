@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Command, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { REPOSITORIES, SITE } from "@/data/profile";
 
 interface ActionItem {
@@ -141,11 +141,11 @@ export function CommandPalette() {
           setActiveIndex(0);
           setOpen(true);
         }}
-        aria-label="Open command menu"
-        className="inline-flex h-8 cursor-pointer items-center gap-1 rounded border border-[var(--border)] px-2 font-mono text-[11px] text-[var(--fg-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
+        aria-label="Open menu"
+        title="Menu"
+        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-[var(--border)] text-[var(--fg-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
       >
-        <Command className="h-3 w-3" aria-hidden="true" />
-        <span>K</span>
+        <Menu className="h-4 w-4" aria-hidden="true" />
       </button>
 
       {open && (

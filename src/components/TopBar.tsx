@@ -13,7 +13,7 @@ const NAV_ITEMS = [
   { href: "#education", label: "Education" },
 ];
 
-export function TopBar({ portraitSrc }: { portraitSrc: string | null }) {
+export function TopBar() {
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
@@ -41,23 +41,9 @@ export function TopBar({ portraitSrc }: { portraitSrc: string | null }) {
       <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between px-4 sm:px-8">
         <a
           href="#overview"
-          className="inline-flex items-center gap-2.5 text-sm font-medium text-[var(--fg)] transition-opacity hover:opacity-80"
+          className="font-serif text-lg tracking-tight text-[var(--fg)] transition-opacity hover:opacity-75"
         >
-          {portraitSrc ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={portraitSrc}
-              alt=""
-              width={24}
-              height={24}
-              className="h-6 w-6 rounded-full border border-[var(--border-strong)] object-cover object-center"
-            />
-          ) : (
-            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-[var(--border-strong)] font-serif text-xs italic">
-              {SITE.monogram}
-            </span>
-          )}
-          <span className="font-mono text-xs tracking-tight">{SITE.domain}</span>
+          {SITE.shortName}
         </a>
 
         <nav aria-label="Primary" className="hidden items-center gap-6 md:flex">
