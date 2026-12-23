@@ -81,6 +81,12 @@ function wrapOffsets(
   return out;
 }
 
+function seamFade(dx: number, dy: number, width: number, height: number): number {
+  const fx = Math.max(0, 1 - (Math.abs(dx) / (width * 0.46) - 0.72) / 0.28);
+  const fy = Math.max(0, 1 - (Math.abs(dy) / (height * 0.46) - 0.72) / 0.28);
+  return Math.min(1, fx, fy);
+}
+
 function createGraph(width: number, height: number, seed: number): GraphState {
   const rng = mulberry32(seed);
   const isCompact = width < 640;
@@ -233,7 +239,7 @@ export function HeroNetworkCanvas() {
       const rect = canvas.getBoundingClientRect();
       const nextW = Math.max(320, rect.width);
       const nextH = Math.max(420, rect.height);
-      if (graphRef.current && nextW === width && nextH === height) return;
+      if (graphRef.current && Math.abs(nextW - width) <= 2 && nextH <= height + 4) return;
       width = nextW;
       height = nextH;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -299,13 +305,14 @@ export function HeroNetworkCanvas() {
             }
           }
           // Edge springs
+          const isCompact = width < 640;
           for (const e of edges) {
             const u = nodes[e.a];
             const v = nodes[e.b];
             const dx = torusDelta(u.x, v.x, width);
             const dy = torusDelta(u.y, v.y, height);
             const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-            const target = e.sign === 1 ? 95 : 195;
+            const target = e.sign === 1 ? (isCompact ? 68 : 95) : (isCompact ? 120 : 175);
             const k = e.sign === 1 ? 0.0012 : 0.00042;
             const f = (dist - target) * k;
             const fx = (dx / dist) * f;
@@ -316,7 +323,6 @@ export function HeroNetworkCanvas() {
             v.vy -= fy;
           }
           const ptr = pointerRef.current;
-          const isCompact = width < 640;
           const fieldR = isCompact ? 330 : 440;
           const sv = scrollVelRef.current;
           const hasScrollImpulse = Math.abs(sv) > 0.05;
@@ -380,27 +386,29 @@ export function HeroNetworkCanvas() {
         ctx.clearRect(0, 0, width, height);
 
         // Subtle balanced/unbalanced triangle wash
-        const maxTriEdge = Math.min(width, height) * 0.7;
         for (const t of g.triangles) {
           const a = g.nodes[t.a];
           const b = g.nodes[t.b];
           const c = g.nodes[t.c];
-          const bx = a.x + torusDelta(a.x, b.x, width);
-          const by = a.y + torusDelta(a.y, b.y, height);
-          const cx = a.x + torusDelta(a.x, c.x, width);
-          const cy = a.y + torusDelta(a.y, c.y, height);
-          if (
-            Math.hypot(bx - a.x, by - a.y) > maxTriEdge ||
-            Math.hypot(cx - a.x, cy - a.y) > maxTriEdge ||
-            Math.hypot(cx - bx, cy - by) > maxTriEdge
-          ) {
-            continue;
-          }
+          const abx = torusDelta(a.x, b.x, width);
+          const aby = torusDelta(a.y, b.y, height);
+          const acx = torusDelta(a.x, c.x, width);
+          const acy = torusDelta(a.y, c.y, height);
+          const bx = a.x + abx;
+          const by = a.y + aby;
+          const cx = a.x + acx;
+          const cy = a.y + acy;
+          const fade = Math.min(
+            seamFade(abx, aby, width, height),
+            seamFade(acx, acy, width, height),
+            seamFade(cx - bx, cy - by, width, height)
+          );
+          if (fade <= 0.01) continue;
           const prod = g.edges[t.e1].sign * g.edges[t.e2].sign * g.edges[t.e3].sign;
           ctx.fillStyle =
             prod > 0
-              ? `rgba(${posColor}, ${isDark ? 0.032 : 0.038})`
-              : `rgba(${negColor}, ${isDark ? 0.052 : 0.055})`;
+              ? `rgba(${posColor}, ${(isDark ? 0.032 : 0.038) * fade})`
+              : `rgba(${negColor}, ${(isDark ? 0.052 : 0.055) * fade})`;
           for (const [ox, oy] of wrapOffsets(
             Math.min(a.x, bx, cx),
             Math.max(a.x, bx, cx),
@@ -423,15 +431,19 @@ export function HeroNetworkCanvas() {
         for (const e of g.edges) {
           const a = g.nodes[e.a];
           const b = g.nodes[e.b];
-          const bx = a.x + torusDelta(a.x, b.x, width);
-          const by = a.y + torusDelta(a.y, b.y, height);
+          const dx = torusDelta(a.x, b.x, width);
+          const dy = torusDelta(a.y, b.y, height);
+          const fade = seamFade(dx, dy, width, height);
+          if (fade <= 0.01) continue;
+          const bx = a.x + dx;
+          const by = a.y + dy;
           const isIncident = hovered >= 0 && (e.a === hovered || e.b === hovered);
           if (e.sign === 1) {
             ctx.setLineDash([]);
-            ctx.strokeStyle = `rgba(${posColor}, ${isIncident ? 0.85 : isDark ? 0.28 : 0.26})`;
+            ctx.strokeStyle = `rgba(${posColor}, ${(isIncident ? 0.85 : isDark ? 0.28 : 0.26) * fade})`;
           } else {
             ctx.setLineDash([4, 4]);
-            ctx.strokeStyle = `rgba(${negColor}, ${isIncident ? 0.85 : isDark ? 0.28 : 0.28})`;
+            ctx.strokeStyle = `rgba(${negColor}, ${(isIncident ? 0.85 : isDark ? 0.28 : 0.28) * fade})`;
           }
           ctx.lineWidth = isIncident ? 1.8 : 1;
           for (const [ox, oy] of wrapOffsets(
@@ -519,9 +531,6 @@ export function HeroNetworkCanvas() {
           }
         }
 
-        if (g.nodes[0]) {
-          canvas.dataset.firstNode = `${Math.round(g.nodes[0].x)},${Math.round(g.nodes[0].y)}`;
-        }
       }
 
       rafId = requestAnimationFrame(draw);
@@ -569,8 +578,39 @@ export function HeroNetworkCanvas() {
     const onPointerMove = (e: PointerEvent) => updatePointer(e, false);
     const onPointerDown = (e: PointerEvent) => updatePointer(e, true);
     const onPointerUp = (e: PointerEvent) => endPointer(e, false);
-    const onPointerCancel = (e: PointerEvent) => endPointer(e, true);
+    const onPointerCancel = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      endPointer(e, true);
+    };
     const onLeave = () => endPointer(null, true);
+
+    const updateTouch = (e: TouchEvent, reset: boolean) => {
+      const touch = e.touches[0];
+      if (!touch) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = touch.clientX - rect.left;
+      const y = touch.clientY - rect.top;
+      const ptr = pointerRef.current;
+      if (reset || !ptr.active) {
+        ptr.vx = 0;
+        ptr.vy = 0;
+      } else {
+        ptr.vx = ptr.vx * 0.5 + (x - ptr.x) * 0.5;
+        ptr.vy = ptr.vy * 0.5 + (y - ptr.y) * 0.5;
+      }
+      ptr.x = x;
+      ptr.y = y;
+      ptr.active = true;
+      ptr.isTouch = true;
+    };
+
+    const onTouchStart = (e: TouchEvent) => updateTouch(e, true);
+    const onTouchMove = (e: TouchEvent) => updateTouch(e, false);
+    const onTouchEnd = () => {
+      const ptr = pointerRef.current;
+      ptr.active = false;
+      hoveredRef.current = -1;
+    };
 
     const onClick = (e: MouseEvent) => {
       const g = graphRef.current;
@@ -605,6 +645,10 @@ export function HeroNetworkCanvas() {
     window.addEventListener("pointerdown", onPointerDown, { passive: true });
     window.addEventListener("pointerup", onPointerUp, { passive: true });
     window.addEventListener("pointercancel", onPointerCancel, { passive: true });
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
+    window.addEventListener("touchcancel", onTouchEnd, { passive: true });
     window.addEventListener("blur", onLeave);
     document.documentElement.addEventListener("mouseleave", onLeave);
     window.addEventListener("click", onClick);
@@ -618,6 +662,10 @@ export function HeroNetworkCanvas() {
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("pointercancel", onPointerCancel);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("touchcancel", onTouchEnd);
       window.removeEventListener("blur", onLeave);
       document.documentElement.removeEventListener("mouseleave", onLeave);
       window.removeEventListener("click", onClick);
@@ -628,8 +676,11 @@ export function HeroNetworkCanvas() {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed top-0 left-0 z-0 w-full"
-      style={{ height: "100lvh" }}
+      className="pointer-events-none fixed left-0 z-0 w-full"
+      style={{
+        top: "calc(0px - env(safe-area-inset-top, 0px))",
+        height: "calc(100lvh + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px) + 120px)",
+      }}
     />
   );
 }

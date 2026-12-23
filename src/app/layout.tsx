@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
-import { SITE } from "@/data/profile";
+import { EDUCATION, EXPERIENCE, SITE, SKILLS } from "@/data/profile";
 import "./globals.css";
 
 const instrumentSerif = Instrument_Serif({
@@ -31,13 +31,60 @@ export const metadata: Metadata = {
   title: `${SITE.name} | ${SITE.handle}`,
   description: SITE.intro,
   metadataBase: new URL(`https://${SITE.domain}`),
+  alternates: {
+    canonical: "/",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
   openGraph: {
     title: `${SITE.name} | ${SITE.handle}`,
     description: SITE.intro,
-    url: `https://${SITE.domain}`,
+    url: `https://${SITE.domain}/`,
     siteName: SITE.domain,
     type: "website",
   },
+  twitter: {
+    card: "summary",
+    title: `${SITE.name} | ${SITE.handle}`,
+    description: SITE.intro,
+  },
+};
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": `https://${SITE.domain}/#person`,
+      name: SITE.name,
+      alternateName: SITE.handle,
+      url: `https://${SITE.domain}/`,
+      email: `mailto:${SITE.email}`,
+      jobTitle: SITE.role,
+      description: SITE.intro,
+      image: `https://${SITE.domain}/photo.jpg`,
+      sameAs: [SITE.github, SITE.linkedin],
+      affiliation: {
+        "@type": "CollegeOrUniversity",
+        name: EDUCATION.school,
+      },
+      worksFor: {
+        "@type": "Organization",
+        name: EXPERIENCE[0].company,
+      },
+      knowsAbout: SKILLS.flatMap((s) => s.items.split(", ")),
+    },
+    {
+      "@type": "WebSite",
+      "@id": `https://${SITE.domain}/#website`,
+      url: `https://${SITE.domain}/`,
+      name: SITE.name,
+      description: SITE.intro,
+      publisher: { "@id": `https://${SITE.domain}/#person` },
+    },
+  ],
 };
 
 // Default to dark ("obsidian") on first visit, respect explicit user choice.
@@ -73,6 +120,10 @@ export default function RootLayout({
           type="text/plain"
           href="/llms.txt"
           title="Plain text profile for LLMs"
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>

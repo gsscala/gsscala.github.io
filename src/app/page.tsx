@@ -33,7 +33,7 @@ export default function Home() {
   return (
     <div className="min-h-screen">
       <HeroNetworkCanvas />
-      <div className="relative z-10">
+      <div className="relative z-10 pt-[calc(3.5rem+env(safe-area-inset-top))]">
       <TopBar />
 
       {/* Hero Stage: Live Signed-Network Physics Simulation */}
