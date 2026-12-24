@@ -96,6 +96,65 @@ function torusWindow(dx: number, dy: number, width: number, height: number): num
   return cx * cx * cy * cy;
 }
 
+const DARK_PALETTE = {
+  triPos: ["rgba(52, 211, 153, 0.015)", "rgba(52, 211, 153, 0.032)"],
+  triNeg: ["rgba(251, 113, 133, 0.024)", "rgba(251, 113, 133, 0.052)"],
+  edgePos: [
+    "rgba(52, 211, 153, 0.07)",
+    "rgba(52, 211, 153, 0.14)",
+    "rgba(52, 211, 153, 0.21)",
+    "rgba(52, 211, 153, 0.28)",
+  ],
+  edgeNeg: [
+    "rgba(251, 113, 133, 0.07)",
+    "rgba(251, 113, 133, 0.14)",
+    "rgba(251, 113, 133, 0.21)",
+    "rgba(251, 113, 133, 0.28)",
+  ],
+  edgePosHot: "rgba(52, 211, 153, 0.85)",
+  edgeNegHot: "rgba(251, 113, 133, 0.85)",
+  tether: [
+    "rgba(124, 178, 255, 0.08)",
+    "rgba(124, 178, 255, 0.16)",
+    "rgba(124, 178, 255, 0.24)",
+    "rgba(124, 178, 255, 0.32)",
+  ],
+  nodePos: "rgba(241, 240, 236, 0.72)",
+  nodeNeg: "rgba(124, 178, 255, 0.82)",
+  hoverRing: "rgba(241, 240, 236, 0.55)",
+};
+
+const LIGHT_PALETTE = {
+  triPos: ["rgba(21, 128, 61, 0.017)", "rgba(21, 128, 61, 0.038)"],
+  triNeg: ["rgba(190, 18, 60, 0.025)", "rgba(190, 18, 60, 0.055)"],
+  edgePos: [
+    "rgba(21, 128, 61, 0.065)",
+    "rgba(21, 128, 61, 0.13)",
+    "rgba(21, 128, 61, 0.195)",
+    "rgba(21, 128, 61, 0.26)",
+  ],
+  edgeNeg: [
+    "rgba(190, 18, 60, 0.07)",
+    "rgba(190, 18, 60, 0.14)",
+    "rgba(190, 18, 60, 0.21)",
+    "rgba(190, 18, 60, 0.28)",
+  ],
+  edgePosHot: "rgba(21, 128, 61, 0.85)",
+  edgeNegHot: "rgba(190, 18, 60, 0.85)",
+  tether: [
+    "rgba(29, 78, 216, 0.08)",
+    "rgba(29, 78, 216, 0.16)",
+    "rgba(29, 78, 216, 0.24)",
+    "rgba(29, 78, 216, 0.32)",
+  ],
+  nodePos: "rgba(18, 18, 17, 0.68)",
+  nodeNeg: "rgba(29, 78, 216, 0.75)",
+  hoverRing: "rgba(18, 18, 17, 0.45)",
+};
+
+const DASH_PATTERN = [4, 4];
+const NO_DASH: number[] = [];
+
 function createGraph(width: number, height: number, seed: number): GraphState {
   const rng = mulberry32(seed);
   const isCompact = width < 640;
@@ -246,6 +305,7 @@ export function HeroNetworkCanvas() {
     let rafId = 0;
     let lastFrame = performance.now();
     let hidden = document.hidden;
+    let secondaryVisible = true;
 
     const createSlot = () => {
       const el = document.createElement("canvas");
@@ -355,19 +415,23 @@ export function HeroNetworkCanvas() {
             secondary.index = secondTile;
             secondary.el.style.top = `${secondTile * height}px`;
           }
-          secondary.el.style.display = "block";
-        } else {
+          if (!secondaryVisible) {
+            secondary.el.style.display = "block";
+            secondaryVisible = true;
+          }
+        } else if (secondaryVisible) {
           secondary.el.style.display = "none";
+          secondaryVisible = false;
         }
-        const ctx = primary.ctx;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.globalCompositeOperation = "source-over";
 
         const isDark = document.documentElement.classList.contains("dark");
-        const posColor = isDark ? "52, 211, 153" : "21, 128, 61";
-        const negColor = isDark ? "251, 113, 133" : "190, 18, 60";
-        const nodePos = isDark ? "rgba(241,240,236,0.72)" : "rgba(18,18,17,0.68)";
-        const nodeNeg = isDark ? "rgba(124,178,255,0.82)" : "rgba(29,78,216,0.75)";
+        const pal = isDark ? DARK_PALETTE : LIGHT_PALETTE;
+        const hovered = hoveredRef.current;
+        const ptr = pointerRef.current;
+        const hasRipples = ripplesRef.current.length > 0;
+        if (hasRipples) {
+          ripplesRef.current = ripplesRef.current.filter((r) => now - r.start < 600);
+        }
 
         if (!reducedMotionRef.current) {
           const { nodes, edges } = g;
@@ -467,156 +531,244 @@ export function HeroNetworkCanvas() {
           }
         }
 
-        ctx.clearRect(0, 0, width, height);
+        const renderGraph = (ctx: CanvasRenderingContext2D) => {
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.globalCompositeOperation = "source-over";
+          ctx.clearRect(0, 0, width, height);
 
-        // Subtle balanced/unbalanced triangle wash
-        for (const t of g.triangles) {
-          const a = g.nodes[t.a];
-          const b = g.nodes[t.b];
-          const c = g.nodes[t.c];
-          const abx = torusDelta(a.x, b.x, width);
-          const aby = torusDelta(a.y, b.y, height);
-          const acx = torusDelta(a.x, c.x, width);
-          const acy = torusDelta(a.y, c.y, height);
-          const bx = a.x + abx;
-          const by = a.y + aby;
-          const cx = a.x + acx;
-          const cy = a.y + acy;
-          const fade = Math.min(
-            torusWindow(abx, aby, width, height),
-            torusWindow(acx, acy, width, height),
-            torusWindow(cx - bx, cy - by, width, height)
-          );
-          if (fade < 0.004) continue;
-          const prod = g.edges[t.e1].sign * g.edges[t.e2].sign * g.edges[t.e3].sign;
-          ctx.fillStyle =
-            prod > 0
-              ? `rgba(${posColor}, ${(isDark ? 0.032 : 0.038) * fade})`
-              : `rgba(${negColor}, ${(isDark ? 0.052 : 0.055) * fade})`;
-          forEachWrapOffset(
-            Math.min(a.x, bx, cx),
-            Math.max(a.x, bx, cx),
-            Math.min(a.y, by, cy),
-            Math.max(a.y, by, cy),
-            width,
-            height,
-            (ox, oy) => {
+          // Triangles: 4 batched fill calls (2 signs x 2 opacity buckets)
+          for (let signIdx = 0; signIdx < 2; signIdx++) {
+            const wantPos = signIdx === 0;
+            const colors = wantPos ? pal.triPos : pal.triNeg;
+            for (let b = 0; b < 2; b++) {
               ctx.beginPath();
-              ctx.moveTo(a.x + ox, a.y + oy);
-              ctx.lineTo(bx + ox, by + oy);
-              ctx.lineTo(cx + ox, cy + oy);
-              ctx.closePath();
-              ctx.fill();
-            }
-          );
-        }
-
-        // Edges (brighten incident edges of hovered node), drawn across portal seams
-        const hovered = hoveredRef.current;
-        for (const e of g.edges) {
-          const a = g.nodes[e.a];
-          const b = g.nodes[e.b];
-          const dx = torusDelta(a.x, b.x, width);
-          const dy = torusDelta(a.y, b.y, height);
-          const fade = torusWindow(dx, dy, width, height);
-          if (fade < 0.004) continue;
-          const bx = a.x + dx;
-          const by = a.y + dy;
-          const isIncident = hovered >= 0 && (e.a === hovered || e.b === hovered);
-          if (e.sign === 1) {
-            ctx.setLineDash([]);
-            ctx.strokeStyle = `rgba(${posColor}, ${(isIncident ? 0.85 : isDark ? 0.28 : 0.26) * fade})`;
-          } else {
-            ctx.setLineDash([4, 4]);
-            ctx.strokeStyle = `rgba(${negColor}, ${(isIncident ? 0.85 : isDark ? 0.28 : 0.28) * fade})`;
-          }
-          ctx.lineWidth = isIncident ? 1.8 : 1;
-          forEachWrapOffset(
-            Math.min(a.x, bx),
-            Math.max(a.x, bx),
-            Math.min(a.y, by),
-            Math.max(a.y, by),
-            width,
-            height,
-            (ox, oy) => {
-              ctx.beginPath();
-              ctx.moveTo(a.x + ox, a.y + oy);
-              ctx.lineTo(bx + ox, by + oy);
-              ctx.stroke();
-            }
-          );
-        }
-        ctx.setLineDash([]);
-
-        // Pointer tethers to nearby nodes
-        const ptr = pointerRef.current;
-        if (ptr.active) {
-          const accent = isDark ? "124, 178, 255" : "29, 78, 216";
-          for (const n of g.nodes) {
-            const dx = torusDelta(ptr.x, n.x, width);
-            const dy = torusDelta(ptr.y, n.y, height);
-            const d = Math.hypot(dx, dy);
-            if (d < 290) {
-              ctx.beginPath();
-              ctx.moveTo(ptr.x, ptr.y);
-              ctx.lineTo(ptr.x + dx, ptr.y + dy);
-              ctx.strokeStyle = `rgba(${accent}, ${(1 - d / 290) * 0.32})`;
-              ctx.lineWidth = 1;
-              ctx.stroke();
+              let any = false;
+              for (let ti = 0; ti < g.triangles.length; ti++) {
+                const t = g.triangles[ti];
+                const prod = g.edges[t.e1].sign * g.edges[t.e2].sign * g.edges[t.e3].sign;
+                if ((prod > 0) !== wantPos) continue;
+                const na = g.nodes[t.a];
+                const nb = g.nodes[t.b];
+                const nc = g.nodes[t.c];
+                const abx = torusDelta(na.x, nb.x, width);
+                const aby = torusDelta(na.y, nb.y, height);
+                const acx = torusDelta(na.x, nc.x, width);
+                const acy = torusDelta(na.y, nc.y, height);
+                const bx = na.x + abx;
+                const by = na.y + aby;
+                const cx = na.x + acx;
+                const cy = na.y + acy;
+                const fade = Math.min(
+                  torusWindow(abx, aby, width, height),
+                  torusWindow(acx, acy, width, height),
+                  torusWindow(cx - bx, cy - by, width, height)
+                );
+                if (fade < 0.05) continue;
+                const bucket = fade < 0.55 ? 0 : 1;
+                if (bucket !== b) continue;
+                any = true;
+                forEachWrapOffset(
+                  Math.min(na.x, bx, cx),
+                  Math.max(na.x, bx, cx),
+                  Math.min(na.y, by, cy),
+                  Math.max(na.y, by, cy),
+                  width,
+                  height,
+                  (ox, oy) => {
+                    ctx.moveTo(na.x + ox, na.y + oy);
+                    ctx.lineTo(bx + ox, by + oy);
+                    ctx.lineTo(cx + ox, cy + oy);
+                    ctx.closePath();
+                  }
+                );
+              }
+              if (any) {
+                ctx.fillStyle = colors[b];
+                ctx.fill();
+              }
             }
           }
-        }
 
-        // Click ripples
-        if (ripplesRef.current.length > 0) {
-          ripplesRef.current = ripplesRef.current.filter((r) => now - r.start < 600);
-          for (const r of ripplesRef.current) {
-            const t = (now - r.start) / 600;
-            const radius = 6 + t * 44;
-            ctx.beginPath();
-            ctx.arc(r.x, r.y, radius, 0, Math.PI * 2);
-            ctx.strokeStyle = `rgba(${r.color}, ${(1 - t) * 0.85})`;
-            ctx.lineWidth = 1.6 * (1 - t * 0.5);
-            ctx.stroke();
-          }
-        }
-
-        // Nodes (split across portal seams)
-        for (let i = 0; i < g.nodes.length; i++) {
-          const n = g.nodes[i];
-          const isHovered = i === hovered;
-          const reach = n.radius + 10;
-          forEachWrapOffset(
-            n.x - reach,
-            n.x + reach,
-            n.y - reach,
-            n.y + reach,
-            width,
-            height,
-            (ox, oy) => {
-              const nx = n.x + ox;
-              const ny = n.y + oy;
-              if (isHovered) {
-                ctx.beginPath();
-                ctx.arc(nx, ny, n.radius + 7, 0, Math.PI * 2);
-                ctx.strokeStyle = isDark
-                  ? "rgba(241,240,236,0.55)"
-                  : "rgba(18,18,17,0.45)";
-                ctx.lineWidth = 1.25;
+          // Edges: 4 opacity buckets per sign, setLineDash called only twice
+          ctx.lineWidth = 1;
+          for (let signIdx = 0; signIdx < 2; signIdx++) {
+            const wantPos = signIdx === 0;
+            const colors = wantPos ? pal.edgePos : pal.edgeNeg;
+            ctx.setLineDash(wantPos ? NO_DASH : DASH_PATTERN);
+            for (let b = 0; b < 4; b++) {
+              ctx.beginPath();
+              let any = false;
+              for (let ei = 0; ei < g.edges.length; ei++) {
+                const e = g.edges[ei];
+                if ((e.sign === 1) !== wantPos) continue;
+                if (hovered >= 0 && (e.a === hovered || e.b === hovered)) continue;
+                const na = g.nodes[e.a];
+                const nb = g.nodes[e.b];
+                const dx = torusDelta(na.x, nb.x, width);
+                const dy = torusDelta(na.y, nb.y, height);
+                const fade = torusWindow(dx, dy, width, height);
+                if (fade < 0.04) continue;
+                const bucket = Math.min(3, (fade * 4) | 0);
+                if (bucket !== b) continue;
+                const bx = na.x + dx;
+                const by = na.y + dy;
+                any = true;
+                forEachWrapOffset(
+                  Math.min(na.x, bx),
+                  Math.max(na.x, bx),
+                  Math.min(na.y, by),
+                  Math.max(na.y, by),
+                  width,
+                  height,
+                  (ox, oy) => {
+                    ctx.moveTo(na.x + ox, na.y + oy);
+                    ctx.lineTo(bx + ox, by + oy);
+                  }
+                );
+              }
+              if (any) {
+                ctx.strokeStyle = colors[b];
                 ctx.stroke();
               }
-              ctx.beginPath();
-              ctx.arc(nx, ny, isHovered ? n.radius + 1.5 : n.radius, 0, Math.PI * 2);
-              ctx.fillStyle = n.faction === 1 ? nodePos : nodeNeg;
-              ctx.fill();
             }
-          );
-        }
+          }
 
+          // Hovered node incident edges (up to 2 batched calls)
+          if (hovered >= 0) {
+            ctx.lineWidth = 1.8;
+            for (let signIdx = 0; signIdx < 2; signIdx++) {
+              const wantPos = signIdx === 0;
+              ctx.setLineDash(wantPos ? NO_DASH : DASH_PATTERN);
+              ctx.beginPath();
+              let any = false;
+              for (let ei = 0; ei < g.edges.length; ei++) {
+                const e = g.edges[ei];
+                if ((e.sign === 1) !== wantPos) continue;
+                if (e.a !== hovered && e.b !== hovered) continue;
+                const na = g.nodes[e.a];
+                const nb = g.nodes[e.b];
+                const dx = torusDelta(na.x, nb.x, width);
+                const dy = torusDelta(na.y, nb.y, height);
+                if (torusWindow(dx, dy, width, height) < 0.04) continue;
+                const bx = na.x + dx;
+                const by = na.y + dy;
+                any = true;
+                forEachWrapOffset(
+                  Math.min(na.x, bx),
+                  Math.max(na.x, bx),
+                  Math.min(na.y, by),
+                  Math.max(na.y, by),
+                  width,
+                  height,
+                  (ox, oy) => {
+                    ctx.moveTo(na.x + ox, na.y + oy);
+                    ctx.lineTo(bx + ox, by + oy);
+                  }
+                );
+              }
+              if (any) {
+                ctx.strokeStyle = wantPos ? pal.edgePosHot : pal.edgeNegHot;
+                ctx.stroke();
+              }
+            }
+          }
+          ctx.setLineDash(NO_DASH);
+
+          // Pointer tethers (4 batched calls)
+          if (ptr.active) {
+            ctx.lineWidth = 1;
+            for (let b = 0; b < 4; b++) {
+              ctx.beginPath();
+              let any = false;
+              for (let ni = 0; ni < g.nodes.length; ni++) {
+                const n = g.nodes[ni];
+                const dx = torusDelta(ptr.x, n.x, width);
+                const dy = torusDelta(ptr.y, n.y, height);
+                const d = Math.hypot(dx, dy);
+                if (d >= 290) continue;
+                const bucket = Math.min(3, ((1 - d / 290) * 4) | 0);
+                if (bucket !== b) continue;
+                any = true;
+                ctx.moveTo(ptr.x, ptr.y);
+                ctx.lineTo(ptr.x + dx, ptr.y + dy);
+              }
+              if (any) {
+                ctx.strokeStyle = pal.tether[b];
+                ctx.stroke();
+              }
+            }
+          }
+
+          // Click ripples
+          if (ripplesRef.current.length > 0) {
+            for (let ri = 0; ri < ripplesRef.current.length; ri++) {
+              const r = ripplesRef.current[ri];
+              const rt = (now - r.start) / 600;
+              const radius = 6 + rt * 44;
+              ctx.beginPath();
+              ctx.arc(r.x, r.y, radius, 0, Math.PI * 2);
+              ctx.strokeStyle = `rgba(${r.color}, ${(1 - rt) * 0.85})`;
+              ctx.lineWidth = 1.6 * (1 - rt * 0.5);
+              ctx.stroke();
+            }
+          }
+
+          // Nodes: 2 batched fill calls (faction +1 and -1)
+          for (let fIdx = 0; fIdx < 2; fIdx++) {
+            const wantFaction: 1 | -1 = fIdx === 0 ? 1 : -1;
+            ctx.beginPath();
+            for (let i = 0; i < g.nodes.length; i++) {
+              const n = g.nodes[i];
+              if (n.faction !== wantFaction) continue;
+              const r = i === hovered ? n.radius + 1.5 : n.radius;
+              const reach = r + 2;
+              forEachWrapOffset(
+                n.x - reach,
+                n.x + reach,
+                n.y - reach,
+                n.y + reach,
+                width,
+                height,
+                (ox, oy) => {
+                  const nx = n.x + ox;
+                  const ny = n.y + oy;
+                  ctx.moveTo(nx + r, ny);
+                  ctx.arc(nx, ny, r, 0, Math.PI * 2);
+                }
+              );
+            }
+            ctx.fillStyle = wantFaction === 1 ? pal.nodePos : pal.nodeNeg;
+            ctx.fill();
+          }
+
+          // Hover ring (1 call if hovered)
+          if (hovered >= 0) {
+            const n = g.nodes[hovered];
+            const r = n.radius + 7;
+            ctx.beginPath();
+            forEachWrapOffset(
+              n.x - r - 2,
+              n.x + r + 2,
+              n.y - r - 2,
+              n.y + r + 2,
+              width,
+              height,
+              (ox, oy) => {
+                const nx = n.x + ox;
+                const ny = n.y + oy;
+                ctx.moveTo(nx + r, ny);
+                ctx.arc(nx, ny, r, 0, Math.PI * 2);
+              }
+            );
+            ctx.strokeStyle = pal.hoverRing;
+            ctx.lineWidth = 1.25;
+            ctx.stroke();
+          }
+        };
+
+        renderGraph(primary.ctx);
         if (showSecondary) {
-          secondary.ctx.setTransform(1, 0, 0, 1, 0, 0);
-          secondary.ctx.globalCompositeOperation = "copy";
-          secondary.ctx.drawImage(primary.el, 0, 0);
+          renderGraph(secondary.ctx);
         }
       }
 

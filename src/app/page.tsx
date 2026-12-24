@@ -84,7 +84,7 @@ export default function Home() {
                 href={SITE.cvPath}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded border border-[var(--border-strong)] bg-[var(--bg)]/85 px-4 py-2 font-mono text-xs text-[var(--fg)] backdrop-blur-sm transition-colors hover:bg-[var(--surface)]"
+                className="inline-flex items-center gap-1.5 rounded border border-[var(--border-strong)] bg-[var(--bg)]/94 px-4 py-2 font-mono text-xs text-[var(--fg)] transition-colors hover:bg-[var(--surface)]"
               >
                 CV (PDF)
                 <ArrowUpRight className="h-3.5 w-3.5 text-[var(--fg-muted)]" aria-hidden="true" />
@@ -93,7 +93,7 @@ export default function Home() {
                 href={SITE.github}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)]/85 px-3.5 py-2 font-mono text-xs text-[var(--fg-secondary)] backdrop-blur-sm transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
+                className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)]/94 px-3.5 py-2 font-mono text-xs text-[var(--fg-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
               >
                 GitHub
                 <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
@@ -102,7 +102,7 @@ export default function Home() {
                 href={SITE.linkedin}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)]/85 px-3.5 py-2 font-mono text-xs text-[var(--fg-secondary)] backdrop-blur-sm transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
+                className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)]/94 px-3.5 py-2 font-mono text-xs text-[var(--fg-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
               >
                 LinkedIn
                 <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
