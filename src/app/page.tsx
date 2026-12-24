@@ -132,37 +132,7 @@ export default function Home() {
       </section>
 
       <main className="mx-auto max-w-[1200px] px-4 sm:px-8">
-        {/* 01 Interactive Research Laboratories */}
-        <section id="labs" className="scroll-mt-20 pt-4 pb-10 sm:pt-6 sm:pb-14">
-          <div className="card mb-6 flex flex-col justify-between gap-4 px-5 py-5 sm:flex-row sm:items-end sm:px-7">
-            <div>
-              <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent)]">
-                01 / Interactive Research Labs
-              </p>
-              <h2 className="mt-2 font-serif text-4xl font-normal tracking-tight text-[var(--fg)] sm:text-5xl">
-                Real data, live in the browser.
-              </h2>
-            </div>
-            <p className="max-w-[40ch] text-sm leading-relaxed text-[var(--fg-muted)]">
-              Three interactive instruments populated directly from my journal
-              manuscript, 36-model benchmark logs, and battery PINN simulator.
-            </p>
-          </div>
-
-          <div className="space-y-8">
-            <div id="lab-null-model" className="scroll-mt-20">
-              <NullModelLab />
-            </div>
-            <div id="lab-llm" className="scroll-mt-20">
-              <LlmBenchmarkLab />
-            </div>
-            <div id="lab-pinn" className="scroll-mt-20">
-              <PinnSimulatorLab />
-            </div>
-          </div>
-        </section>
-
-        {/* 02 Experience */}
+        {/* 01 Experience */}
         <section
           id="experience"
           className="scroll-mt-20 py-10 sm:py-14"
@@ -170,7 +140,7 @@ export default function Home() {
           <div className="card mb-6 flex flex-col justify-between gap-4 px-5 py-5 sm:flex-row sm:items-end sm:px-7">
             <div>
               <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent)]">
-                02 / Experience
+                01 / Experience
               </p>
               <h2 className="mt-2 font-serif text-4xl font-normal tracking-tight text-[var(--fg)] sm:text-5xl">
                 Industry &amp; Applied Research
@@ -222,6 +192,36 @@ export default function Home() {
                 </div>
               </article>
             ))}
+          </div>
+        </section>
+
+        {/* 02 Interactive Research Laboratories */}
+        <section id="labs" className="scroll-mt-20 pt-4 pb-10 sm:pt-6 sm:pb-14">
+          <div className="card mb-6 flex flex-col justify-between gap-4 px-5 py-5 sm:flex-row sm:items-end sm:px-7">
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent)]">
+                02 / Interactive Research Labs
+              </p>
+              <h2 className="mt-2 font-serif text-4xl font-normal tracking-tight text-[var(--fg)] sm:text-5xl">
+                Real data, live in the browser.
+              </h2>
+            </div>
+            <p className="max-w-[40ch] text-sm leading-relaxed text-[var(--fg-muted)]">
+              Three interactive instruments populated directly from my journal
+              manuscript, 36-model benchmark logs, and battery PINN simulator.
+            </p>
+          </div>
+
+          <div className="space-y-8">
+            <div id="lab-null-model" className="scroll-mt-20">
+              <NullModelLab />
+            </div>
+            <div id="lab-llm" className="scroll-mt-20">
+              <LlmBenchmarkLab />
+            </div>
+            <div id="lab-pinn" className="scroll-mt-20">
+              <PinnSimulatorLab />
+            </div>
           </div>
         </section>
 

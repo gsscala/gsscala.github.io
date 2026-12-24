@@ -15,11 +15,11 @@ interface ActionItem {
 
 const JUMP_TARGETS = [
   { id: "overview", label: "Overview", hint: "00" },
-  { id: "labs", label: "Research Labs", hint: "01" },
+  { id: "experience", label: "Experience (Amazon, Nubank, TotalEnergies)", hint: "01" },
+  { id: "labs", label: "Research Labs", hint: "02" },
   { id: "lab-null-model", label: "Lab 01: Null-Model Sign Reversal", hint: "SVG" },
   { id: "lab-llm", label: "Lab 02: 36-Model LLM Pareto Frontier", hint: "DATA" },
   { id: "lab-pinn", label: "Lab 03: Battery PINN ODE Simulator", hint: "ODE" },
-  { id: "experience", label: "Experience (Amazon, Nubank, TotalEnergies)", hint: "02" },
   { id: "engineering", label: "Open-Source Repositories", hint: "03" },
   { id: "education", label: "Education, Honors & Stack", hint: "04" },
 ];

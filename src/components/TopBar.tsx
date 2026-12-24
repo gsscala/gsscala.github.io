@@ -7,8 +7,8 @@ import { CommandPalette } from "./CommandPalette";
 import { ThemeToggle } from "./ThemeToggle";
 
 const NAV_ITEMS = [
-  { href: "#labs", label: "Research Labs" },
   { href: "#experience", label: "Experience" },
+  { href: "#labs", label: "Research Labs" },
   { href: "#engineering", label: "Engineering" },
   { href: "#education", label: "Education" },
 ];
