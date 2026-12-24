@@ -1,19 +1,9 @@
 "use client";
 
 import { Moon, Sun } from "lucide-react";
+import { toggleTheme } from "@/lib/theme";
 
 export function ThemeToggle() {
-  function toggleTheme() {
-    const isDark = document.documentElement.classList.contains("dark");
-    const next = isDark ? "light" : "dark";
-    document.documentElement.classList.toggle("dark", next === "dark");
-    try {
-      localStorage.setItem("theme", next);
-    } catch {
-      // ignore storage errors
-    }
-  }
-
   return (
     <button
       type="button"

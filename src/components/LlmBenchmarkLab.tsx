@@ -8,6 +8,7 @@ import {
   type LlmFamily,
   type LlmModelResult,
 } from "@/data/llmBenchmark";
+import { round2 } from "@/lib/math";
 
 type DatasetKey = "sst" | "semeval";
 type YMetric = "qwk" | "acc" | "mmae";
@@ -22,8 +23,6 @@ const FAMILY_COLORS: Record<LlmFamily, string> = {
   "Aya / Granite / Other": "#94a3b8",
   "Zero-Shot Encoders": "#f97316",
 };
-
-const round2 = (v: number) => Math.round(v * 100) / 100;
 
 function computePareto(
   points: { model: LlmModelResult; x: number; y: number }[],

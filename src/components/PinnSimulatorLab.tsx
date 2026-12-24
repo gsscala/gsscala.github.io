@@ -2,10 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { round2 } from "@/lib/math";
 
 type CycleKey = "us06" | "udds" | "constant";
-
-const round2 = (v: number) => Math.round(v * 100) / 100;
 
 const CYCLE_META: Record<CycleKey, { label: string; desc: string }> = {
   us06: { label: "US06 Aggressive", desc: "High-current highway bursts" },

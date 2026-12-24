@@ -38,14 +38,6 @@ export const SITE = {
     "Dual US and Brazilian citizen studying Computer Science at UNICAMP (#1/97). I build backend automation and agentic tooling at Amazon, research graph fraud detection and open-weight LLMs at Nubank, and study signed complex networks at UNICAMP's Institute of Computing.",
 };
 
-export const SECTIONS = [
-  { id: "overview", index: "01", label: "Overview" },
-  { id: "experience", index: "02", label: "Experience" },
-  { id: "research", index: "03", label: "Research" },
-  { id: "engineering", index: "04", label: "Engineering" },
-  { id: "education", index: "05", label: "Education" },
-] as const;
-
 export const EXPERIENCE: ExperienceItem[] = [
   {
     company: "Amazon",

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { REPOSITORIES, SITE } from "@/data/profile";
+import { toggleTheme } from "@/lib/theme";
 
 interface ActionItem {
   id: string;
@@ -98,16 +99,7 @@ export function CommandPalette() {
         id: "toggle-theme",
         label: "Toggle obsidian / archival paper theme",
         group: "Actions",
-        run: closeAndRun(() => {
-          const isDark = document.documentElement.classList.contains("dark");
-          const next = isDark ? "light" : "dark";
-          document.documentElement.classList.toggle("dark", next === "dark");
-          try {
-            localStorage.setItem("theme", next);
-          } catch {
-            // ignore
-          }
-        }),
+        run: closeAndRun(toggleTheme),
       },
       ...REPOSITORIES.map((repo) => ({
         id: `repo-${repo.name}`,

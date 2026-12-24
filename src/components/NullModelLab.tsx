@@ -2,11 +2,10 @@
 
 import { useState } from "react";
 import { SIGNED_NETWORKS, TRIAD_META } from "@/data/signedNetworks";
+import { round2 } from "@/lib/math";
 
 type Sign = 1 | -1;
 type NullModel = "hom" | "het";
-
-const round2 = (v: number) => Math.round(v * 100) / 100;
 
 const AGGREGATED = SIGNED_NETWORKS.filter((n) => n.group === "aggregated");
 const SUBREDDITS = SIGNED_NETWORKS.filter((n) => n.group === "subreddit");

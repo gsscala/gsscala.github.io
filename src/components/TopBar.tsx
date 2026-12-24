@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { SITE } from "@/data/profile";
 import { CommandPalette } from "./CommandPalette";
@@ -14,17 +14,16 @@ const NAV_ITEMS = [
 ];
 
 export function TopBar() {
-  const [progress, setProgress] = useState(0);
+  const barRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     function onScroll() {
+      const bar = barRef.current;
+      if (!bar) return;
       const doc = document.documentElement;
       const total = doc.scrollHeight - doc.clientHeight;
-      if (total <= 0) {
-        setProgress(0);
-        return;
-      }
-      setProgress(Math.min(1, Math.max(0, window.scrollY / total)));
+      const p = total <= 0 ? 0 : Math.min(1, Math.max(0, window.scrollY / total));
+      bar.style.transform = `scaleX(${p})`;
     }
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
@@ -34,8 +33,9 @@ export function TopBar() {
   return (
     <header className="relative z-40 border-b border-[var(--border)]/80 bg-[var(--bg)]/94 md:fixed md:top-0 md:left-0 md:right-0">
       <div
-        className="absolute top-0 left-0 h-[1.5px] bg-[var(--accent)] transition-[width] duration-75"
-        style={{ width: `${(progress * 100).toFixed(2)}%` }}
+        ref={barRef}
+        className="absolute top-0 left-0 h-[1.5px] w-full origin-left bg-[var(--accent)]"
+        style={{ transform: "scaleX(0)" }}
         aria-hidden="true"
       />
       <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between px-4 sm:px-8">
