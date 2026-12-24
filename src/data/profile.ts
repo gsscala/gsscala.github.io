@@ -35,7 +35,7 @@ export const SITE = {
   cvPath: "/cv.pdf",
   role: "Software Engineer & AI Researcher",
   intro:
-    "Dual US and Brazilian citizen studying Computer Science at UNICAMP (#1/97). I build backend automation and agentic tooling at Amazon, research graph fraud detection and open-weight LLMs at Nubank, and study signed complex networks at UNICAMP's Institute of Computing.",
+    "I study computer science at UNICAMP, where I rank first in a class of 97. At Amazon, I automate backend work and build tools for on-call engineers. At Nubank, I use graphs to study fraud and benchmark open-weight language models. I also study signed networks at UNICAMP's Institute of Computing. I'm a US and Brazilian citizen.",
 };
 
 export const EXPERIENCE: ExperienceItem[] = [
