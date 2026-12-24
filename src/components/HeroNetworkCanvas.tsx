@@ -62,23 +62,32 @@ function torusDelta(from: number, to: number, size: number): number {
   return d;
 }
 
-function wrapOffsets(
+function forEachWrapOffset(
   minX: number,
   maxX: number,
   minY: number,
   maxY: number,
   width: number,
-  height: number
-): [number, number][] {
-  const xs = [0];
-  if (minX < 0) xs.push(width);
-  if (maxX > width) xs.push(-width);
-  const ys = [0];
-  if (minY < 0) ys.push(height);
-  if (maxY > height) ys.push(-height);
-  const out: [number, number][] = [];
-  for (const ox of xs) for (const oy of ys) out.push([ox, oy]);
-  return out;
+  height: number,
+  fn: (ox: number, oy: number) => void
+) {
+  const xNeg = maxX > width;
+  const xPos = minX < 0;
+  const yNeg = maxY > height;
+  const yPos = minY < 0;
+  fn(0, 0);
+  if (yPos) fn(0, height);
+  if (yNeg) fn(0, -height);
+  if (xPos) {
+    fn(width, 0);
+    if (yPos) fn(width, height);
+    if (yNeg) fn(width, -height);
+  }
+  if (xNeg) {
+    fn(-width, 0);
+    if (yPos) fn(-width, height);
+    if (yNeg) fn(-width, -height);
+  }
 }
 
 function torusWindow(dx: number, dy: number, width: number, height: number): number {
@@ -223,9 +232,6 @@ export function HeroNetworkCanvas() {
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    const buffer = document.createElement("canvas");
-    const ctx = buffer.getContext("2d");
-    if (!ctx) return;
 
     const prefersReduced =
       typeof window !== "undefined" &&
@@ -234,44 +240,55 @@ export function HeroNetworkCanvas() {
 
     let width = 0;
     let height = 0;
-    let tileH = Math.max(560, Math.min(960, Math.round(window.innerHeight)));
+    let docH = 420;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let tileH = Math.max(520, Math.min(840, Math.round(window.innerHeight)));
     let rafId = 0;
     let lastFrame = performance.now();
-    let forceBlitAll = true;
-    const tiles: { el: HTMLCanvasElement; ctx: CanvasRenderingContext2D }[] = [];
+    let hidden = document.hidden;
 
-    const createTile = (index: number) => {
+    const createSlot = () => {
       const el = document.createElement("canvas");
-      el.width = buffer.width;
-      el.height = buffer.height;
       el.style.position = "absolute";
       el.style.left = "0";
-      el.style.top = `${index * height}px`;
+      el.style.top = "0";
       el.style.width = "100%";
-      el.style.height = `${height}px`;
       el.style.display = "block";
       const tCtx = el.getContext("2d");
       if (!tCtx) return null;
-      tCtx.imageSmoothingEnabled = false;
       container.appendChild(el);
-      return { el, ctx: tCtx };
+      return { el, ctx: tCtx, index: -1 };
     };
+
+    const slot0 = createSlot();
+    const slot1 = createSlot();
+    if (!slot0 || !slot1) {
+      container.replaceChildren();
+      return;
+    }
+    const slots = [slot0, slot1];
 
     const syncLayout = () => {
       const nextW = Math.max(320, container.clientWidth);
-      const docH = Math.max(420, container.clientHeight);
+      docH = Math.max(420, container.clientHeight);
       const widthChanged = Math.abs(nextW - width) > 2;
 
       if (!graphRef.current || widthChanged) {
         if (widthChanged && width > 0) {
-          tileH = Math.max(560, Math.min(960, Math.round(window.innerHeight)));
+          tileH = Math.max(520, Math.min(840, Math.round(window.innerHeight)));
         }
         width = nextW;
         height = tileH;
-        const dpr = Math.min(window.devicePixelRatio || 1, 3);
-        buffer.width = Math.round(width * dpr);
-        buffer.height = Math.round(height * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const bw = Math.round(width * dpr);
+        const bh = Math.round(height * dpr);
+
+        for (const s of slots) {
+          s.el.width = bw;
+          s.el.height = bh;
+          s.el.style.height = `${height}px`;
+          s.index = -1;
+        }
 
         if (graphRef.current) {
           graphRef.current = {
@@ -290,27 +307,6 @@ export function HeroNetworkCanvas() {
           }
           container.dataset.flips = "0";
         }
-
-        for (let i = 0; i < tiles.length; i++) {
-          tiles[i].el.width = buffer.width;
-          tiles[i].el.height = buffer.height;
-          tiles[i].el.style.top = `${i * height}px`;
-          tiles[i].el.style.height = `${height}px`;
-          tiles[i].ctx.imageSmoothingEnabled = false;
-        }
-        forceBlitAll = true;
-      }
-
-      const needed = Math.max(1, Math.ceil(docH / height));
-      while (tiles.length < needed) {
-        const tile = createTile(tiles.length);
-        if (!tile) break;
-        tiles.push(tile);
-        forceBlitAll = true;
-      }
-      while (tiles.length > needed) {
-        const removed = tiles.pop();
-        removed?.el.remove();
       }
     };
 
@@ -318,6 +314,12 @@ export function HeroNetworkCanvas() {
     window.addEventListener("resize", syncLayout);
     const ro = new ResizeObserver(syncLayout);
     ro.observe(container);
+
+    const onVisibilityChange = () => {
+      hidden = document.hidden;
+      if (!hidden) lastFrame = performance.now();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
     lastScrollYRef.current = window.scrollY;
     const onScroll = () => {
@@ -329,11 +331,38 @@ export function HeroNetworkCanvas() {
     window.addEventListener("scroll", onScroll, { passive: true });
 
     const draw = () => {
+      if (hidden) {
+        rafId = requestAnimationFrame(draw);
+        return;
+      }
       const now = performance.now();
       const dt = Math.min(2, Math.max(0.25, (now - lastFrame) / 16.6667));
       lastFrame = now;
       const g = graphRef.current;
       if (g) {
+        const firstTile = Math.max(0, Math.floor(window.scrollY / height));
+        const secondTile = firstTile + 1;
+        const primary = slots[firstTile & 1];
+        const secondary = slots[secondTile & 1];
+        if (primary.index !== firstTile) {
+          primary.index = firstTile;
+          primary.el.style.top = `${firstTile * height}px`;
+          primary.el.style.display = "block";
+        }
+        const showSecondary = secondTile * height < docH;
+        if (showSecondary) {
+          if (secondary.index !== secondTile) {
+            secondary.index = secondTile;
+            secondary.el.style.top = `${secondTile * height}px`;
+          }
+          secondary.el.style.display = "block";
+        } else {
+          secondary.el.style.display = "none";
+        }
+        const ctx = primary.ctx;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.globalCompositeOperation = "source-over";
+
         const isDark = document.documentElement.classList.contains("dark");
         const posColor = isDark ? "52, 211, 153" : "21, 128, 61";
         const negColor = isDark ? "251, 113, 133" : "190, 18, 60";
@@ -464,21 +493,22 @@ export function HeroNetworkCanvas() {
             prod > 0
               ? `rgba(${posColor}, ${(isDark ? 0.032 : 0.038) * fade})`
               : `rgba(${negColor}, ${(isDark ? 0.052 : 0.055) * fade})`;
-          for (const [ox, oy] of wrapOffsets(
+          forEachWrapOffset(
             Math.min(a.x, bx, cx),
             Math.max(a.x, bx, cx),
             Math.min(a.y, by, cy),
             Math.max(a.y, by, cy),
             width,
-            height
-          )) {
-            ctx.beginPath();
-            ctx.moveTo(a.x + ox, a.y + oy);
-            ctx.lineTo(bx + ox, by + oy);
-            ctx.lineTo(cx + ox, cy + oy);
-            ctx.closePath();
-            ctx.fill();
-          }
+            height,
+            (ox, oy) => {
+              ctx.beginPath();
+              ctx.moveTo(a.x + ox, a.y + oy);
+              ctx.lineTo(bx + ox, by + oy);
+              ctx.lineTo(cx + ox, cy + oy);
+              ctx.closePath();
+              ctx.fill();
+            }
+          );
         }
 
         // Edges (brighten incident edges of hovered node), drawn across portal seams
@@ -501,32 +531,27 @@ export function HeroNetworkCanvas() {
             ctx.strokeStyle = `rgba(${negColor}, ${(isIncident ? 0.85 : isDark ? 0.28 : 0.28) * fade})`;
           }
           ctx.lineWidth = isIncident ? 1.8 : 1;
-          for (const [ox, oy] of wrapOffsets(
+          forEachWrapOffset(
             Math.min(a.x, bx),
             Math.max(a.x, bx),
             Math.min(a.y, by),
             Math.max(a.y, by),
             width,
-            height
-          )) {
-            ctx.beginPath();
-            ctx.moveTo(a.x + ox, a.y + oy);
-            ctx.lineTo(bx + ox, by + oy);
-            ctx.stroke();
-          }
+            height,
+            (ox, oy) => {
+              ctx.beginPath();
+              ctx.moveTo(a.x + ox, a.y + oy);
+              ctx.lineTo(bx + ox, by + oy);
+              ctx.stroke();
+            }
+          );
         }
         ctx.setLineDash([]);
 
-        // Pointer field: faint ring plus tethers to nearby nodes
+        // Pointer tethers to nearby nodes
         const ptr = pointerRef.current;
         if (ptr.active) {
           const accent = isDark ? "124, 178, 255" : "29, 78, 216";
-          const ringR = width < 640 ? 330 : 440;
-          ctx.beginPath();
-          ctx.arc(ptr.x, ptr.y, ringR * 0.35, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(${accent}, 0.10)`;
-          ctx.lineWidth = 1;
-          ctx.stroke();
           for (const n of g.nodes) {
             const dx = torusDelta(ptr.x, n.x, width);
             const dy = torusDelta(ptr.y, n.y, height);
@@ -543,15 +568,17 @@ export function HeroNetworkCanvas() {
         }
 
         // Click ripples
-        ripplesRef.current = ripplesRef.current.filter((r) => now - r.start < 600);
-        for (const r of ripplesRef.current) {
-          const t = (now - r.start) / 600;
-          const radius = 6 + t * 44;
-          ctx.beginPath();
-          ctx.arc(r.x, r.y, radius, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(${r.color}, ${(1 - t) * 0.85})`;
-          ctx.lineWidth = 1.6 * (1 - t * 0.5);
-          ctx.stroke();
+        if (ripplesRef.current.length > 0) {
+          ripplesRef.current = ripplesRef.current.filter((r) => now - r.start < 600);
+          for (const r of ripplesRef.current) {
+            const t = (now - r.start) / 600;
+            const radius = 6 + t * 44;
+            ctx.beginPath();
+            ctx.arc(r.x, r.y, radius, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(${r.color}, ${(1 - t) * 0.85})`;
+            ctx.lineWidth = 1.6 * (1 - t * 0.5);
+            ctx.stroke();
+          }
         }
 
         // Nodes (split across portal seams)
@@ -559,42 +586,38 @@ export function HeroNetworkCanvas() {
           const n = g.nodes[i];
           const isHovered = i === hovered;
           const reach = n.radius + 10;
-          for (const [ox, oy] of wrapOffsets(
+          forEachWrapOffset(
             n.x - reach,
             n.x + reach,
             n.y - reach,
             n.y + reach,
             width,
-            height
-          )) {
-            const nx = n.x + ox;
-            const ny = n.y + oy;
-            if (isHovered) {
+            height,
+            (ox, oy) => {
+              const nx = n.x + ox;
+              const ny = n.y + oy;
+              if (isHovered) {
+                ctx.beginPath();
+                ctx.arc(nx, ny, n.radius + 7, 0, Math.PI * 2);
+                ctx.strokeStyle = isDark
+                  ? "rgba(241,240,236,0.55)"
+                  : "rgba(18,18,17,0.45)";
+                ctx.lineWidth = 1.25;
+                ctx.stroke();
+              }
               ctx.beginPath();
-              ctx.arc(nx, ny, n.radius + 7, 0, Math.PI * 2);
-              ctx.strokeStyle = isDark
-                ? "rgba(241,240,236,0.55)"
-                : "rgba(18,18,17,0.45)";
-              ctx.lineWidth = 1.25;
-              ctx.stroke();
+              ctx.arc(nx, ny, isHovered ? n.radius + 1.5 : n.radius, 0, Math.PI * 2);
+              ctx.fillStyle = n.faction === 1 ? nodePos : nodeNeg;
+              ctx.fill();
             }
-            ctx.beginPath();
-            ctx.arc(nx, ny, isHovered ? n.radius + 1.5 : n.radius, 0, Math.PI * 2);
-            ctx.fillStyle = n.faction === 1 ? nodePos : nodeNeg;
-            ctx.fill();
-          }
+          );
         }
 
-        const viewTop = window.scrollY - 300;
-        const viewBottom = window.scrollY + window.innerHeight + 300;
-        for (let i = 0; i < tiles.length; i++) {
-          const tileTop = i * height;
-          if (forceBlitAll || (tileTop < viewBottom && tileTop + height > viewTop)) {
-            tiles[i].ctx.globalCompositeOperation = "copy";
-            tiles[i].ctx.drawImage(buffer, 0, 0);
-          }
+        if (showSecondary) {
+          secondary.ctx.setTransform(1, 0, 0, 1, 0, 0);
+          secondary.ctx.globalCompositeOperation = "copy";
+          secondary.ctx.drawImage(primary.el, 0, 0);
         }
-        forceBlitAll = false;
       }
 
       rafId = requestAnimationFrame(draw);
@@ -720,6 +743,7 @@ export function HeroNetworkCanvas() {
     return () => {
       cancelAnimationFrame(rafId);
       ro.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("resize", syncLayout);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pointermove", onPointerMove);
