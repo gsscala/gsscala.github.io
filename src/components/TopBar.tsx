@@ -17,17 +17,30 @@ export function TopBar() {
   const barRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    function onScroll() {
+    let maxScroll = 0;
+
+    function updateProgress() {
       const bar = barRef.current;
       if (!bar) return;
-      const doc = document.documentElement;
-      const total = doc.scrollHeight - doc.clientHeight;
-      const p = total <= 0 ? 0 : Math.min(1, Math.max(0, window.scrollY / total));
+      const p = maxScroll <= 0 ? 0 : Math.min(1, Math.max(0, window.scrollY / maxScroll));
       bar.style.transform = `scaleX(${p})`;
     }
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener("scroll", onScroll);
+
+    function measure() {
+      maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      updateProgress();
+    }
+
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(document.body);
+    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", updateProgress, { passive: true });
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", updateProgress);
+    };
   }, []);
 
   return (

@@ -1,3 +1,5 @@
+import { torusDelta, torusWindow, wrap } from "./torus";
+
 export interface SimNode {
   x: number;
   y: number;
@@ -21,6 +23,7 @@ export interface SimTriangle {
   e1: number;
   e2: number;
   e3: number;
+  balanced: boolean;
 }
 
 export interface ClickRipple {
@@ -54,56 +57,6 @@ function mulberry32(seed: number) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-}
-
-export function wrap(v: number, size: number): number {
-  return ((v % size) + size) % size;
-}
-
-export function torusDelta(from: number, to: number, size: number): number {
-  let d = (to - from) % size;
-  if (d > size / 2) d -= size;
-  else if (d < -size / 2) d += size;
-  return d;
-}
-
-export function torusWindow(
-  dx: number,
-  dy: number,
-  width: number,
-  height: number
-): number {
-  const cx = Math.cos((Math.PI * dx) / width);
-  const cy = Math.cos((Math.PI * dy) / height);
-  return cx * cx * cy * cy;
-}
-
-export function forEachWrapOffset(
-  minX: number,
-  maxX: number,
-  minY: number,
-  maxY: number,
-  width: number,
-  height: number,
-  fn: (ox: number, oy: number) => void
-) {
-  const xNeg = maxX > width;
-  const xPos = minX < 0;
-  const yNeg = maxY > height;
-  const yPos = minY < 0;
-  fn(0, 0);
-  if (yPos) fn(0, height);
-  if (yNeg) fn(0, -height);
-  if (xPos) {
-    fn(width, 0);
-    if (yPos) fn(width, height);
-    if (yNeg) fn(width, -height);
-  }
-  if (xNeg) {
-    fn(-width, 0);
-    if (yPos) fn(-width, height);
-    if (yNeg) fn(-width, -height);
-  }
 }
 
 export function createGraph(
@@ -173,7 +126,8 @@ export function createGraph(
         const e2 = edgeMap.get(`${j}:${k}`);
         const e3 = edgeMap.get(`${i}:${k}`);
         if (e2 !== undefined && e3 !== undefined) {
-          triangles.push({ a: i, b: j, c: k, e1, e2, e3 });
+          const balanced = edges[e1].sign * edges[e2].sign * edges[e3].sign > 0;
+          triangles.push({ a: i, b: j, c: k, e1, e2, e3, balanced });
         }
       }
     }
@@ -216,7 +170,15 @@ export function flipNodePolarity(g: GraphState, nodeIndex: number): GraphState {
       sign: (edge.noise ? (same ? -1 : 1) : same ? 1 : -1) as 1 | -1,
     };
   });
-  return { nodes, edges, triangles: g.triangles };
+  const triangles = g.triangles.map((t) =>
+    t.a === nodeIndex || t.b === nodeIndex || t.c === nodeIndex
+      ? {
+          ...t,
+          balanced: edges[t.e1].sign * edges[t.e2].sign * edges[t.e3].sign > 0,
+        }
+      : t
+  );
+  return { nodes, edges, triangles };
 }
 
 export function findNearestNode(
@@ -252,6 +214,8 @@ export function stepGraph(
 ): number {
   const { nodes, edges } = g;
   const isCompact = width < 640;
+  const invW = Math.PI / width;
+  const invH = Math.PI / height;
 
   // Gentle repulsion (smooth periodic torus distances)
   for (let i = 0; i < nodes.length; i++) {
@@ -259,7 +223,7 @@ export function stepGraph(
       const dx = torusDelta(nodes[i].x, nodes[j].x, width);
       const dy = torusDelta(nodes[i].y, nodes[j].y, height);
       const d2 = dx * dx + dy * dy + 420;
-      const f = (58 / d2) * torusWindow(dx, dy, width, height) * dt;
+      const f = (58 / d2) * torusWindow(dx, dy, invW, invH) * dt;
       const fx = dx * f;
       const fy = dy * f;
       nodes[i].vx -= fx;
@@ -281,7 +245,7 @@ export function stepGraph(
     const dist = Math.sqrt(dx * dx + dy * dy) || 1;
     const target = e.sign === 1 ? posTarget : negTarget;
     const k = e.sign === 1 ? 0.0012 : 0.00042;
-    const f = (dist - target) * k * torusWindow(dx, dy, width, height) * dt;
+    const f = (dist - target) * k * torusWindow(dx, dy, invW, invH) * dt;
     const fx = (dx / dist) * f;
     const fy = (dy / dist) * f;
     u.vx += fx;

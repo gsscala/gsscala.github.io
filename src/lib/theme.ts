@@ -7,4 +7,5 @@ export function toggleTheme(): void {
   } catch {
     // ignore storage errors
   }
+  window.dispatchEvent(new Event("themechange"));
 }

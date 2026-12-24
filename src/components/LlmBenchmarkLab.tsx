@@ -90,34 +90,43 @@ export function LlmBenchmarkLab() {
   const innerW = W - pad.left - pad.right;
   const innerH = H - pad.top - pad.bottom;
 
-  const xValues = visiblePoints.map((p) => p.x);
-  const yValues = visiblePoints.map((p) => p.y);
-  const xMin = xValues.length ? Math.min(...xValues) : 0;
-  const xMax = xValues.length ? Math.max(...xValues) : 1;
-  const yMinRaw = yValues.length ? Math.min(...yValues) : 0;
-  const yMaxRaw = yValues.length ? Math.max(...yValues) : 1;
-  const xPad = (xMax - xMin || 1) * 0.08;
-  const yPad = (yMaxRaw - yMinRaw || 0.1) * 0.12;
-  const dXMin = xMin - xPad;
-  const dXMax = xMax + xPad;
-  const dYMin = yMinRaw - yPad;
-  const dYMax = yMaxRaw + yPad;
+  const plot = useMemo(() => {
+    const xValues = visiblePoints.map((p) => p.x);
+    const yValues = visiblePoints.map((p) => p.y);
+    const xMin = xValues.length ? Math.min(...xValues) : 0;
+    const xMax = xValues.length ? Math.max(...xValues) : 1;
+    const yMinRaw = yValues.length ? Math.min(...yValues) : 0;
+    const yMaxRaw = yValues.length ? Math.max(...yValues) : 1;
+    const xPad = (xMax - xMin || 1) * 0.08;
+    const yPad = (yMaxRaw - yMinRaw || 0.1) * 0.12;
+    const dXMin = xMin - xPad;
+    const dXMax = xMax + xPad;
+    const dYMin = yMinRaw - yPad;
+    const dYMax = yMaxRaw + yPad;
 
+    const toX = (x: number) => round2(pad.left + ((x - dXMin) / (dXMax - dXMin)) * innerW);
+    const toY = (y: number) =>
+      round2(pad.top + innerH - ((y - dYMin) / (dYMax - dYMin)) * innerH);
+
+    const frontierPath = frontier
+      .map((p, i) => `${i === 0 ? "M" : "L"}${toX(p.x).toFixed(1)},${toY(p.y).toFixed(1)}`)
+      .join(" ");
+
+    const yTicks = [0, 0.25, 0.5, 0.75, 1].map((t) => dYMin + t * (dYMax - dYMin));
+    const xTicksRps = [1, 2, 5, 10, 30, 100, 300].filter(
+      (v) => Math.log10(v) >= dXMin && Math.log10(v) <= dXMax
+    );
+    const xTicksVram = [0, 5000, 10000, 15000, 20000, 25000].filter(
+      (v) => v >= dXMin && v <= dXMax
+    );
+
+    return { dXMin, dXMax, dYMin, dYMax, frontierPath, yTicks, xTicksRps, xTicksVram };
+  }, [visiblePoints, frontier, innerW, innerH, pad.left, pad.top]);
+
+  const { dXMin, dXMax, dYMin, dYMax, frontierPath, yTicks, xTicksRps, xTicksVram } = plot;
   const mapX = (x: number) => round2(pad.left + ((x - dXMin) / (dXMax - dXMin)) * innerW);
   const mapY = (y: number) =>
     round2(pad.top + innerH - ((y - dYMin) / (dYMax - dYMin)) * innerH);
-
-  const frontierPath = frontier
-    .map((p, i) => `${i === 0 ? "M" : "L"}${mapX(p.x).toFixed(1)},${mapY(p.y).toFixed(1)}`)
-    .join(" ");
-
-  const yTicks = [0, 0.25, 0.5, 0.75, 1].map((t) => dYMin + t * (dYMax - dYMin));
-  const xTicksRps = [1, 2, 5, 10, 30, 100, 300].filter(
-    (v) => Math.log10(v) >= dXMin && Math.log10(v) <= dXMax
-  );
-  const xTicksVram = [0, 5000, 10000, 15000, 20000, 25000].filter(
-    (v) => v >= dXMin && v <= dXMax
-  );
 
   const sortedTable = useMemo(() => {
     const arr = [...visiblePoints];
