@@ -688,9 +688,21 @@ export function HeroNetworkCanvas() {
                 if (d >= 290) continue;
                 const bucket = Math.min(3, ((1 - d / 290) * 4) | 0);
                 if (bucket !== b) continue;
+                const nx = ptr.x + dx;
+                const ny = ptr.y + dy;
                 any = true;
-                ctx.moveTo(ptr.x, ptr.y);
-                ctx.lineTo(ptr.x + dx, ptr.y + dy);
+                forEachWrapOffset(
+                  Math.min(ptr.x, nx),
+                  Math.max(ptr.x, nx),
+                  Math.min(ptr.y, ny),
+                  Math.max(ptr.y, ny),
+                  width,
+                  height,
+                  (ox, oy) => {
+                    ctx.moveTo(ptr.x + ox, ptr.y + oy);
+                    ctx.lineTo(nx + ox, ny + oy);
+                  }
+                );
               }
               if (any) {
                 ctx.strokeStyle = pal.tether[b];
@@ -706,7 +718,20 @@ export function HeroNetworkCanvas() {
               const rt = (now - r.start) / 600;
               const radius = 6 + rt * 44;
               ctx.beginPath();
-              ctx.arc(r.x, r.y, radius, 0, Math.PI * 2);
+              forEachWrapOffset(
+                r.x - radius - 2,
+                r.x + radius + 2,
+                r.y - radius - 2,
+                r.y + radius + 2,
+                width,
+                height,
+                (ox, oy) => {
+                  const rx = r.x + ox;
+                  const ry = r.y + oy;
+                  ctx.moveTo(rx + radius, ry);
+                  ctx.arc(rx, ry, radius, 0, Math.PI * 2);
+                }
+              );
               ctx.strokeStyle = `rgba(${r.color}, ${(1 - rt) * 0.85})`;
               ctx.lineWidth = 1.6 * (1 - rt * 0.5);
               ctx.stroke();
