@@ -81,10 +81,10 @@ function wrapOffsets(
   return out;
 }
 
-function seamFade(dx: number, dy: number, width: number, height: number): number {
-  const fx = Math.max(0, 1 - (Math.abs(dx) / (width * 0.46) - 0.72) / 0.28);
-  const fy = Math.max(0, 1 - (Math.abs(dy) / (height * 0.46) - 0.72) / 0.28);
-  return Math.min(1, fx, fy);
+function torusWindow(dx: number, dy: number, width: number, height: number): number {
+  const cx = Math.cos((Math.PI * dx) / width);
+  const cy = Math.cos((Math.PI * dy) / height);
+  return cx * cx * cy * cy;
 }
 
 function createGraph(width: number, height: number, seed: number): GraphState {
@@ -236,6 +236,7 @@ export function HeroNetworkCanvas() {
     let height = 0;
     let tileH = Math.max(560, Math.min(960, Math.round(window.innerHeight)));
     let rafId = 0;
+    let lastFrame = performance.now();
     let forceBlitAll = true;
     const tiles: { el: HTMLCanvasElement; ctx: CanvasRenderingContext2D }[] = [];
 
@@ -251,6 +252,7 @@ export function HeroNetworkCanvas() {
       el.style.display = "block";
       const tCtx = el.getContext("2d");
       if (!tCtx) return null;
+      tCtx.imageSmoothingEnabled = false;
       container.appendChild(el);
       return { el, ctx: tCtx };
     };
@@ -266,9 +268,9 @@ export function HeroNetworkCanvas() {
         }
         width = nextW;
         height = tileH;
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        buffer.width = Math.floor(width * dpr);
-        buffer.height = Math.floor(height * dpr);
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        buffer.width = Math.round(width * dpr);
+        buffer.height = Math.round(height * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
         if (graphRef.current) {
@@ -294,6 +296,7 @@ export function HeroNetworkCanvas() {
           tiles[i].el.height = buffer.height;
           tiles[i].el.style.top = `${i * height}px`;
           tiles[i].el.style.height = `${height}px`;
+          tiles[i].ctx.imageSmoothingEnabled = false;
         }
         forceBlitAll = true;
       }
@@ -326,6 +329,9 @@ export function HeroNetworkCanvas() {
     window.addEventListener("scroll", onScroll, { passive: true });
 
     const draw = () => {
+      const now = performance.now();
+      const dt = Math.min(2, Math.max(0.25, (now - lastFrame) / 16.6667));
+      lastFrame = now;
       const g = graphRef.current;
       if (g) {
         const isDark = document.documentElement.classList.contains("dark");
@@ -336,14 +342,13 @@ export function HeroNetworkCanvas() {
 
         if (!reducedMotionRef.current) {
           const { nodes, edges } = g;
-          // Gentle repulsion (toroidal shortest-path distances)
+          // Gentle repulsion (smooth periodic torus distances)
           for (let i = 0; i < nodes.length; i++) {
             for (let j = i + 1; j < nodes.length; j++) {
               const dx = torusDelta(nodes[i].x, nodes[j].x, width);
               const dy = torusDelta(nodes[i].y, nodes[j].y, height);
               const d2 = dx * dx + dy * dy + 420;
-              if (d2 > 34000) continue;
-              const f = 58 / d2;
+              const f = (58 / d2) * torusWindow(dx, dy, width, height) * dt;
               const fx = dx * f;
               const fy = dy * f;
               nodes[i].vx -= fx;
@@ -352,7 +357,7 @@ export function HeroNetworkCanvas() {
               nodes[j].vy += fy;
             }
           }
-          // Edge springs
+          // Edge springs (windowed so force vanishes smoothly at the torus antipodes)
           const isCompact = width < 640;
           for (const e of edges) {
             const u = nodes[e.a];
@@ -362,7 +367,7 @@ export function HeroNetworkCanvas() {
             const dist = Math.sqrt(dx * dx + dy * dy) || 1;
             const target = e.sign === 1 ? (isCompact ? 68 : 95) : (isCompact ? 120 : 175);
             const k = e.sign === 1 ? 0.0012 : 0.00042;
-            const f = (dist - target) * k;
+            const f = (dist - target) * k * torusWindow(dx, dy, width, height) * dt;
             const fx = (dx / dist) * f;
             const fy = (dy / dist) * f;
             u.vx += fx;
@@ -374,16 +379,18 @@ export function HeroNetworkCanvas() {
           const fieldR = isCompact ? 330 : 440;
           const sv = scrollVelRef.current;
           const hasScrollImpulse = Math.abs(sv) > 0.05;
-          const t = performance.now();
-          ptr.vx *= 0.82;
-          ptr.vy *= 0.82;
+          const ptrDamp = Math.pow(0.82, dt);
+          ptr.vx *= ptrDamp;
+          ptr.vy *= ptrDamp;
+          const damp = Math.pow(0.88, dt);
+          const scrollDamp = Math.pow(0.8, dt);
           const maxSpeed = 2.4;
           for (let i = 0; i < nodes.length; i++) {
             const n = nodes[i];
 
             // Slight continuous drift, wrapping through the portal edges.
-            n.vx += 0.027 + Math.sin(t * 0.00028 + i * 0.73) * 0.0147;
-            n.vy += 0.0123 + Math.cos(t * 0.00023 + i * 0.91) * 0.0147;
+            n.vx += (0.027 + Math.sin(now * 0.00028 + i * 0.73) * 0.0147) * dt;
+            n.vy += (0.0123 + Math.cos(now * 0.00023 + i * 0.91) * 0.0147) * dt;
 
             let extVx = 0;
             let extVy = 0;
@@ -409,23 +416,23 @@ export function HeroNetworkCanvas() {
 
             const extMag = Math.hypot(extVx, extVy);
             if (extMag > 0) {
-              const scaled = Math.log1p(extMag * 0.7) * 0.28;
+              const scaled = Math.log1p(extMag * 0.7) * 0.28 * dt;
               n.vx += (extVx / extMag) * scaled;
               n.vy += (extVy / extMag) * scaled;
             }
 
-            n.vx *= 0.88;
-            n.vy *= 0.88;
+            n.vx *= damp;
+            n.vy *= damp;
             const speed = Math.hypot(n.vx, n.vy);
             if (speed > maxSpeed) {
               n.vx = (n.vx / speed) * maxSpeed;
               n.vy = (n.vy / speed) * maxSpeed;
             }
-            n.x = wrap(n.x + n.vx, width);
-            n.y = wrap(n.y + n.vy, height);
+            n.x = wrap(n.x + n.vx * dt, width);
+            n.y = wrap(n.y + n.vy * dt, height);
           }
           if (hasScrollImpulse) {
-            scrollVelRef.current *= 0.8;
+            scrollVelRef.current *= scrollDamp;
           } else {
             scrollVelRef.current = 0;
           }
@@ -447,11 +454,11 @@ export function HeroNetworkCanvas() {
           const cx = a.x + acx;
           const cy = a.y + acy;
           const fade = Math.min(
-            seamFade(abx, aby, width, height),
-            seamFade(acx, acy, width, height),
-            seamFade(cx - bx, cy - by, width, height)
+            torusWindow(abx, aby, width, height),
+            torusWindow(acx, acy, width, height),
+            torusWindow(cx - bx, cy - by, width, height)
           );
-          if (fade <= 0.01) continue;
+          if (fade < 0.004) continue;
           const prod = g.edges[t.e1].sign * g.edges[t.e2].sign * g.edges[t.e3].sign;
           ctx.fillStyle =
             prod > 0
@@ -481,8 +488,8 @@ export function HeroNetworkCanvas() {
           const b = g.nodes[e.b];
           const dx = torusDelta(a.x, b.x, width);
           const dy = torusDelta(a.y, b.y, height);
-          const fade = seamFade(dx, dy, width, height);
-          if (fade <= 0.01) continue;
+          const fade = torusWindow(dx, dy, width, height);
+          if (fade < 0.004) continue;
           const bx = a.x + dx;
           const by = a.y + dy;
           const isIncident = hovered >= 0 && (e.a === hovered || e.b === hovered);
@@ -536,7 +543,6 @@ export function HeroNetworkCanvas() {
         }
 
         // Click ripples
-        const now = performance.now();
         ripplesRef.current = ripplesRef.current.filter((r) => now - r.start < 600);
         for (const r of ripplesRef.current) {
           const t = (now - r.start) / 600;
@@ -584,7 +590,7 @@ export function HeroNetworkCanvas() {
         for (let i = 0; i < tiles.length; i++) {
           const tileTop = i * height;
           if (forceBlitAll || (tileTop < viewBottom && tileTop + height > viewTop)) {
-            tiles[i].ctx.clearRect(0, 0, buffer.width, buffer.height);
+            tiles[i].ctx.globalCompositeOperation = "copy";
             tiles[i].ctx.drawImage(buffer, 0, 0);
           }
         }
@@ -616,11 +622,10 @@ export function HeroNetworkCanvas() {
       ptr.active = true;
       ptr.isTouch = isTouch;
       const g = graphRef.current;
-      const hit =
-        g && isBackgroundTarget(e.target)
-          ? findNearestNode(g.nodes, x, y, isTouch ? 60 : 80, width, height)
+      hoveredRef.current =
+        !isTouch && g && isBackgroundTarget(e.target)
+          ? findNearestNode(g.nodes, x, y, 80, width, height)
           : -1;
-      hoveredRef.current = hit;
     };
 
     const endPointer = (e: PointerEvent | null, force: boolean) => {
