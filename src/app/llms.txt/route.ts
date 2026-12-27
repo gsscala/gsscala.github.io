@@ -5,6 +5,7 @@ import {
   FEATURED_PROJECT,
   HONORS,
   LANGUAGES_NOTE,
+  PROJECT_BRIEFS,
   REPOSITORIES,
   RESEARCH,
   SITE,
@@ -56,6 +57,19 @@ function buildLlmsTxt(): string {
     })
     .join("\n");
 
+  const projectBriefSection = Object.values(PROJECT_BRIEFS)
+    .map((p) => {
+      const repos = p.repos.map((r) => `[${r.name}](${r.url})`).join(", ");
+      return [
+        `### ${p.index}: ${p.title}`,
+        `Context: ${p.context} | Repositories: ${repos}`,
+        `- Problem: ${p.problem}`,
+        `- What I built: ${p.built}`,
+        `- Result: ${p.result}`,
+      ].join("\n");
+    })
+    .join("\n\n");
+
   const repoLines = REPOSITORIES.map((r) => {
     const starText = r.stars !== undefined ? `, ${r.stars} stars` : "";
     return `- [${r.name}](${r.url}) (${r.language}${starText}): ${r.summary}`;
@@ -82,7 +96,11 @@ function buildLlmsTxt(): string {
     "",
     experienceSection,
     "",
-    "## Research",
+    "## Projects & Research",
+    "",
+    projectBriefSection,
+    "",
+    "## Research Paper Details",
     "",
     `### ${RESEARCH.title}`,
     `Authors: ${RESEARCH.authors}`,

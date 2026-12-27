@@ -6,6 +6,19 @@ export interface ExperienceItem {
   summary: string;
   highlights: string[];
   stack: string;
+  relatedProjects?: { label: string; href: string }[];
+}
+
+export interface ProjectBriefData {
+  id: string;
+  index: string;
+  context: string;
+  title: string;
+  problem: string;
+  built: string;
+  result: string;
+  tryThis: string;
+  repos: { name: string; url: string }[];
 }
 
 export interface RepositoryItem {
@@ -70,6 +83,10 @@ export const EXPERIENCE: ExperienceItem[] = [
       "Built visualization tools for security teams to inspect high-risk account clusters and their direct transaction networks.",
     ],
     stack: "Python, Graph Analysis, Open-Weight LLMs, Multiprocessing",
+    relatedProjects: [
+      { label: "Signed-network study", href: "#project-signed-networks" },
+      { label: "36-model LLM benchmark", href: "#project-llm" },
+    ],
   },
   {
     company: "TotalEnergies",
@@ -85,8 +102,67 @@ export const EXPERIENCE: ExperienceItem[] = [
       "Delivered real-time SoC estimators from live voltage, current, and temperature sensor data integrated into battery management systems.",
     ],
     stack: "Python, XGBoost, HDF5, Parquet",
+    relatedProjects: [{ label: "Battery PINN simulator", href: "#project-pinn" }],
   },
 ];
+
+export const PROJECT_BRIEFS: Record<
+  "signedNetworks" | "llmBenchmark" | "batteryPinn",
+  ProjectBriefData
+> = {
+  signedNetworks: {
+    id: "project-signed-networks",
+    index: "Project 01",
+    context: "IC-UNICAMP DigIT Lab",
+    title: "Detecting False Signals in Trust & Social Networks",
+    problem:
+      "In trust and social networks (friendly + vs. hostile - ties), standard tests shuffle edge signs uniformly to check if hostile triangles happen more than chance. That ignores users who are simply negative toward everyone.",
+    built:
+      "An end-to-end graph pipeline across 72,730 Reddit replies and two Bitcoin trust networks (OTC and Alpha), comparing uniform shuffling against a per-user baseline that preserves each person's tendency toward positive or negative ties.",
+    result:
+      "The apparent excess of all-hostile triangles flips negative in every network once individual user behavior is accounted for (for example, +13.0 to -15.3 on Bitcoin OTC). Exact tests flag 45 to 117 anomalous accounts per network.",
+    tryThis:
+      "Switch from Uniform shuffle to Per-user baseline and watch the All hostile (- - -) bar flip from green (above chance) to red (below chance).",
+    repos: [
+      { name: "reddit-graph", url: "https://github.com/gsscala/reddit-graph" },
+      { name: "financial-graph", url: "https://github.com/gsscala/financial-graph" },
+    ],
+  },
+  llmBenchmark: {
+    id: "project-llm",
+    index: "Project 02",
+    context: "Nubank / Research Pipeline",
+    title: "Choosing an Open-Weight LLM on a Single GPU",
+    problem:
+      "Scoring 72,000 user interactions with paid LLM APIs is slow and costly, while small local models frequently miss subtle sentiment and disagreement.",
+    built:
+      "A reproducible evaluation harness benchmarking 28 open-weight LLMs and 8 zero-shot encoder models across two public sentiment datasets (SST-5 and SemEval-2017) under a single 24 GB GPU budget.",
+    result:
+      "Identified gemma4 12b as the best accuracy-to-speed tradeoff and deployed it to label all 72k replies in under 5 hours on one GPU.",
+    tryThis:
+      "Hover or click points to compare models, or switch X to GPU memory to see which models fit inside 24 GB.",
+    repos: [
+      { name: "llm-comparison", url: "https://github.com/gsscala/llm-comparison" },
+    ],
+  },
+  batteryPinn: {
+    id: "project-pinn",
+    index: "Project 03",
+    context: "TotalEnergies / Independent Build",
+    title: "Battery Charge Estimation Under Sensor Failure",
+    problem:
+      "Standard neural networks estimating battery charge (State of Charge) collapse whenever a voltage sensor drops out or glitches.",
+    built:
+      "A physics-informed neural network that penalizes violations of charge conservation (dSoC/dt = -I/C) inside a PyTorch training loop, paired with PyBaMM simulations and a Kafka-to-Spark streaming pipeline.",
+    result:
+      "17% higher accuracy than a standard neural network during simulated sensor dropouts, shown below in a simplified browser simulation.",
+    tryThis:
+      "Drag Physics weight down toward 0 during the 0V dropout to watch the blue physics-informed curve collapse onto the red standard neural net.",
+    repos: [
+      { name: "battery-pinn", url: "https://github.com/gsscala/battery-pinn" },
+    ],
+  },
+};
 
 export const RESEARCH = {
   title:

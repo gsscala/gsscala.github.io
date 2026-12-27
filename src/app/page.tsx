@@ -74,10 +74,10 @@ export default function Home() {
 
             <div className="mt-9 flex flex-wrap items-center justify-center gap-2.5">
               <a
-                href="#labs"
+                href="#experience"
                 className="inline-flex items-center gap-2 rounded bg-[var(--fg)] px-4 py-2 font-mono text-xs font-medium text-[var(--bg)] transition-opacity hover:opacity-85"
               >
-                Explore Research Labs
+                View Experience
                 <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
               <a
@@ -111,18 +111,18 @@ export default function Home() {
             </div>
           </div>
 
-          <dl className="card mx-auto mt-6 grid max-w-3xl grid-cols-2 divide-y divide-[var(--border)] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+          <dl className="card mx-auto mt-6 grid max-w-4xl grid-cols-2 divide-y divide-[var(--border)] sm:grid-cols-[1fr_1fr_1.65fr_1fr] sm:divide-x sm:divide-y-0">
             {[
               { k: "Class Rank", v: "#1 / 97" },
               { k: "GPA", v: "3.8 / 4.0" },
-              { k: "Contest", v: "MPP 2025 Gold" },
+              { k: "2025 Gold Medal", v: "Maratona Paulista de Programação" },
               { k: "Citizenship", v: "US & Brazil" },
             ].map((item) => (
-              <div key={item.k} className="px-4 py-3.5 text-center">
+              <div key={item.k} className="flex flex-col justify-center px-4 py-3.5 text-center">
                 <dt className="font-mono text-[10px] uppercase tracking-wider text-[var(--fg-muted)]">
                   {item.k}
                 </dt>
-                <dd className="mt-1 font-mono text-sm font-medium tabular-nums text-[var(--fg)]">
+                <dd className="mt-1 font-mono text-xs font-medium leading-snug tabular-nums text-[var(--fg)] sm:text-[13px]">
                   {item.v}
                 </dd>
               </div>
@@ -189,37 +189,51 @@ export default function Home() {
                   <p className="mt-5 font-mono text-[11px] text-[var(--fg-muted)]">
                     {item.stack}
                   </p>
+                  {item.relatedProjects && item.relatedProjects.length > 0 && (
+                    <div className="mt-4 flex flex-wrap items-center gap-2">
+                      {item.relatedProjects.map((link) => (
+                        <a
+                          key={link.href}
+                          href={link.href}
+                          className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] bg-[var(--surface)]/55 px-2.5 py-1 font-mono text-[11px] text-[var(--accent)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent)]/10"
+                        >
+                          {link.label}
+                          <ArrowDown className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </article>
             ))}
           </div>
         </section>
 
-        {/* 02 Interactive Research Laboratories */}
-        <section id="labs" className="scroll-mt-20 pt-4 pb-10 sm:pt-6 sm:pb-14">
+        {/* 02 Projects & Research */}
+        <section id="projects" className="scroll-mt-20 pt-4 pb-10 sm:pt-6 sm:pb-14">
           <div className="card mb-6 flex flex-col justify-between gap-4 px-5 py-5 sm:flex-row sm:items-end sm:px-7">
             <div>
               <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent)]">
-                02 / Interactive Research Labs
+                02 / Projects &amp; Research
               </p>
               <h2 className="mt-2 font-serif text-4xl font-normal tracking-tight text-[var(--fg)] sm:text-5xl">
-                Real data, live in the browser.
+                Problems, systems, and live results.
               </h2>
             </div>
-            <p className="max-w-[40ch] text-sm leading-relaxed text-[var(--fg-muted)]">
-              Three interactive instruments populated directly from my journal
-              manuscript, 36-model benchmark logs, and battery PINN simulator.
+            <p className="max-w-[42ch] text-sm leading-relaxed text-[var(--fg-muted)]">
+              Three projects with plain-English briefs and interactive charts
+              backed by the real benchmark logs, network data, and simulation.
             </p>
           </div>
 
           <div className="space-y-8">
-            <div id="lab-null-model" className="scroll-mt-20">
+            <div id="project-signed-networks" className="scroll-mt-20">
               <NullModelLab />
             </div>
-            <div id="lab-llm" className="scroll-mt-20">
+            <div id="project-llm" className="scroll-mt-20">
               <LlmBenchmarkLab />
             </div>
-            <div id="lab-pinn" className="scroll-mt-20">
+            <div id="project-pinn" className="scroll-mt-20">
               <PinnSimulatorLab />
             </div>
           </div>

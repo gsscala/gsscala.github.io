@@ -16,10 +16,10 @@ interface ActionItem {
 const JUMP_TARGETS = [
   { id: "overview", label: "Overview", hint: "00" },
   { id: "experience", label: "Experience (Amazon, Nubank, TotalEnergies)", hint: "01" },
-  { id: "labs", label: "Research Labs", hint: "02" },
-  { id: "lab-null-model", label: "Lab 01: Null-Model Sign Reversal", hint: "SVG" },
-  { id: "lab-llm", label: "Lab 02: 36-Model LLM Pareto Frontier", hint: "DATA" },
-  { id: "lab-pinn", label: "Lab 03: Battery PINN ODE Simulator", hint: "ODE" },
+  { id: "projects", label: "Projects & Research", hint: "02" },
+  { id: "project-signed-networks", label: "Project 01: Detecting False Signals in Trust & Social Networks", hint: "GRAPH" },
+  { id: "project-llm", label: "Project 02: Choosing an Open-Weight LLM on a Single GPU", hint: "DATA" },
+  { id: "project-pinn", label: "Project 03: Battery Charge Estimation Under Sensor Failure", hint: "ODE" },
   { id: "engineering", label: "Open-Source Repositories", hint: "03" },
   { id: "education", label: "Education, Honors & Stack", hint: "04" },
 ];

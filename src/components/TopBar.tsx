@@ -8,7 +8,7 @@ import { ThemeToggle } from "./ThemeToggle";
 
 const NAV_ITEMS = [
   { href: "#experience", label: "Experience" },
-  { href: "#labs", label: "Research Labs" },
+  { href: "#projects", label: "Projects" },
   { href: "#engineering", label: "Engineering" },
   { href: "#education", label: "Education" },
 ];
