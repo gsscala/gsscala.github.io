@@ -2,14 +2,16 @@
 
 import { useMemo, useState } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { PROJECT_BRIEFS } from "@/data/profile";
 import { round2 } from "@/lib/math";
+import { ProjectBrief } from "./ProjectBrief";
 
 type CycleKey = "us06" | "udds" | "constant";
 
 const CYCLE_META: Record<CycleKey, { label: string; desc: string }> = {
-  us06: { label: "US06 Aggressive", desc: "High-current highway bursts" },
-  udds: { label: "UDDS Urban (Unseen)", desc: "Stop-and-go city cycle" },
-  constant: { label: "Constant 1C", desc: "Baseline steady discharge" },
+  us06: { label: "Highway bursts (US06)", desc: "High-current highway bursts" },
+  udds: { label: "City stop-and-go (UDDS, unseen)", desc: "Stop-and-go city cycle" },
+  constant: { label: "Steady load (1C)", desc: "Baseline steady discharge" },
 };
 
 function currentProfile(cycle: CycleKey, t: number): number {
@@ -128,40 +130,7 @@ export function PinnSimulatorLab() {
 
   return (
     <div className="card">
-      {/* Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-[var(--border)] px-5 py-5 sm:flex-row sm:items-end sm:px-7">
-        <div>
-          <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent)]">
-            Lab 03 &middot; Real-Time Conservation of Charge ODE
-          </p>
-          <h3 className="mt-1.5 font-serif text-2xl font-normal tracking-tight text-[var(--fg)] sm:text-3xl">
-            Physics-Informed Battery Digital Twin
-          </h3>
-          <p className="mt-1 max-w-[62ch] text-sm text-[var(--fg-muted)]">
-            Numerical simulation of{" "}
-            <span className="font-mono text-xs text-[var(--fg-secondary)]">
-              dSoC(t)/dt = -I(t)/C
-            </span>
-            . Toggle a 0V voltage sensor brownout and vary the physics loss weight{" "}
-            <span className="font-mono text-xs text-[var(--fg-secondary)]">
-              λ<sub>phys</sub>
-            </span>{" "}
-            to observe how the ODE residual stabilizes predictions.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setGlitch((prev) => !prev)}
-          className={`cursor-pointer self-start rounded border px-3 py-1.5 font-mono text-[11px] transition-colors sm:self-auto ${
-            glitch
-              ? "border-[var(--negative)] bg-[var(--negative)]/15 text-[var(--negative)]"
-              : "border-[var(--border-strong)] text-[var(--fg-secondary)] hover:border-[var(--fg)] hover:text-[var(--fg)]"
-          }`}
-        >
-          {glitch ? "0V Sensor Brownout: ON" : "Inject 0V Brownout"}
-        </button>
-      </div>
+      <ProjectBrief brief={PROJECT_BRIEFS.batteryPinn} />
 
       {/* Controls */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] bg-[var(--surface)]/45 px-5 py-3 sm:px-7">
@@ -185,27 +154,59 @@ export function PinnSimulatorLab() {
           })}
         </div>
 
-        <label className="inline-flex items-center gap-3 font-mono text-[11px] text-[var(--fg-muted)]">
-          <span>
-            λ<sub>phys</sub>
-          </span>
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.05}
-            value={lambdaPhys}
-            onChange={(e) => setLambdaPhys(parseFloat(e.target.value))}
-            className="h-1 w-28 cursor-pointer accent-[var(--accent)]"
-          />
-          <span className="w-8 text-right tabular-nums text-[var(--fg)]">
-            {lambdaPhys.toFixed(2)}
-          </span>
-        </label>
+        <div className="flex flex-wrap items-center gap-4">
+          <label className="inline-flex items-center gap-2.5 font-mono text-[11px] text-[var(--fg-muted)]">
+            <span>
+              Physics weight (&lambda;<sub>phys</sub>)
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={lambdaPhys}
+              onChange={(e) => setLambdaPhys(parseFloat(e.target.value))}
+              className="h-1 w-28 cursor-pointer accent-[var(--accent)]"
+            />
+            <span className="w-8 text-right tabular-nums text-[var(--fg)]">
+              {lambdaPhys.toFixed(2)}
+            </span>
+          </label>
+
+          <button
+            type="button"
+            onClick={() => setGlitch((prev) => !prev)}
+            className={`cursor-pointer rounded border px-3 py-1 font-mono text-[11px] transition-colors ${
+              glitch
+                ? "border-[var(--negative)] bg-[var(--negative)]/15 text-[var(--negative)]"
+                : "border-[var(--border-strong)] bg-[var(--panel)] text-[var(--fg-secondary)] hover:border-[var(--fg)] hover:text-[var(--fg)]"
+            }`}
+          >
+            {glitch ? "0V Sensor Dropout: ON" : "Inject 0V Dropout"}
+          </button>
+        </div>
       </div>
 
       {/* Chart */}
       <div className="p-4 sm:p-6">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[10.5px] text-[var(--fg-muted)]">
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-0 w-4 border-t border-dashed border-[var(--fg-muted)]" aria-hidden="true" />
+              True charge
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-0.5 w-4 bg-[var(--negative)]" aria-hidden="true" />
+              Standard neural net
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-0.5 w-4 bg-[var(--accent)]" aria-hidden="true" />
+              Physics-informed model
+            </span>
+          </div>
+          <span>Simplified browser simulation of dSoC/dt = -I/C</span>
+        </div>
+
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="w-full"

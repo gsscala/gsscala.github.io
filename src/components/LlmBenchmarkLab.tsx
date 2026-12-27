@@ -8,7 +8,9 @@ import {
   type LlmFamily,
   type LlmModelResult,
 } from "@/data/llmBenchmark";
+import { PROJECT_BRIEFS } from "@/data/profile";
 import { round2 } from "@/lib/math";
+import { ProjectBrief } from "./ProjectBrief";
 
 type DatasetKey = "sst" | "semeval";
 type YMetric = "qwk" | "acc" | "mmae";
@@ -136,71 +138,47 @@ export function LlmBenchmarkLab() {
 
   const yLabel =
     yMetric === "qwk"
-      ? "Quadratic Weighted Kappa (higher is better)"
+      ? "Human agreement / QWK (higher is better)"
       : yMetric === "acc"
         ? "Accuracy % (higher is better)"
-        : "Macro MAE (lower is better)";
+        : "Mean error / MAE (lower is better)";
 
   return (
     <div className="card">
-      {/* Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-[var(--border)] px-5 py-5 sm:flex-row sm:items-end sm:px-7">
-        <div>
-          <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent)]">
-            Lab 02 &middot; Real Empirical Data (36 Models)
-          </p>
-          <h3 className="mt-1.5 font-serif text-2xl font-normal tracking-tight text-[var(--fg)] sm:text-3xl">
-            Open-Weight LLM Pareto Frontier
-          </h3>
-          <p className="mt-1 max-w-[62ch] text-sm text-[var(--fg-muted)]">
-            Exact evaluation logs from{" "}
-            <a
-              href="https://github.com/gsscala/llm-comparison"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[var(--fg-secondary)] underline decoration-[var(--border-strong)] underline-offset-4 hover:text-[var(--fg)]"
-            >
-              llm-comparison
-            </a>{" "}
-            benchmarking 28 generative LLMs and 8 zero-shot encoders under a
-            single 24 GiB GPU budget.
-          </p>
-        </div>
-
-        {/* Dataset switcher */}
-        <div
-          role="group"
-          aria-label="Dataset selector"
-          className="inline-flex shrink-0 self-start rounded border border-[var(--border-strong)] bg-[var(--surface)] p-0.5 sm:self-auto"
-        >
-          <button
-            type="button"
-            onClick={() => setDataset("sst")}
-            className={`cursor-pointer rounded-sm px-3 py-1.5 font-mono text-[11px] transition-colors ${
-              dataset === "sst"
-                ? "bg-[var(--fg)] text-[var(--bg)]"
-                : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
-            }`}
-          >
-            SST-5 (2,210)
-          </button>
-          <button
-            type="button"
-            onClick={() => setDataset("semeval")}
-            className={`cursor-pointer rounded-sm px-3 py-1.5 font-mono text-[11px] transition-colors ${
-              dataset === "semeval"
-                ? "bg-[var(--fg)] text-[var(--bg)]"
-                : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
-            }`}
-          >
-            SemEval-2017 (12,379)
-          </button>
-        </div>
-      </div>
+      <ProjectBrief brief={PROJECT_BRIEFS.llmBenchmark} />
 
       {/* Controls bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)]/45 px-5 py-3 sm:px-7">
         <div className="flex flex-wrap items-center gap-3">
+          <div
+            role="group"
+            aria-label="Dataset selector"
+            className="inline-flex shrink-0 rounded border border-[var(--border-strong)] bg-[var(--panel)] p-0.5"
+          >
+            <button
+              type="button"
+              onClick={() => setDataset("sst")}
+              className={`cursor-pointer rounded-sm px-2.5 py-1 font-mono text-[11px] transition-colors ${
+                dataset === "sst"
+                  ? "bg-[var(--fg)] text-[var(--bg)]"
+                  : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
+              }`}
+            >
+              SST-5 (2,210)
+            </button>
+            <button
+              type="button"
+              onClick={() => setDataset("semeval")}
+              className={`cursor-pointer rounded-sm px-2.5 py-1 font-mono text-[11px] transition-colors ${
+                dataset === "semeval"
+                  ? "bg-[var(--fg)] text-[var(--bg)]"
+                  : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
+              }`}
+            >
+              SemEval-2017 (12,379)
+            </button>
+          </div>
+
           <label className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[var(--fg-muted)]">
             Y:
             <select
@@ -208,9 +186,9 @@ export function LlmBenchmarkLab() {
               onChange={(e) => setYMetric(e.target.value as YMetric)}
               className="cursor-pointer rounded border border-[var(--border-strong)] bg-[var(--panel)] px-2 py-1 font-mono text-[11px] text-[var(--fg)] focus:outline-none"
             >
-              <option value="qwk">QWK (Kappa)</option>
+              <option value="qwk">Human agreement (QWK)</option>
               <option value="acc">Accuracy (%)</option>
-              <option value="mmae">Macro MAE</option>
+              <option value="mmae">Mean error (MAE)</option>
             </select>
           </label>
           <label className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[var(--fg-muted)]">
@@ -220,8 +198,8 @@ export function LlmBenchmarkLab() {
               onChange={(e) => setXMetric(e.target.value as XMetric)}
               className="cursor-pointer rounded border border-[var(--border-strong)] bg-[var(--panel)] px-2 py-1 font-mono text-[11px] text-[var(--fg)] focus:outline-none"
             >
-              <option value="rps">Throughput (req/s, log)</option>
-              <option value="vramMiB">VRAM Used (MiB)</option>
+              <option value="rps">Speed (req/s, log)</option>
+              <option value="vramMiB">GPU memory (MiB)</option>
             </select>
           </label>
         </div>
@@ -270,8 +248,8 @@ export function LlmBenchmarkLab() {
             <span>{yLabel}</span>
             <span>
               {xMetric === "vramMiB"
-                ? "Encoders omitted (VRAM not logged)"
-                : "Dashed line = Pareto frontier"}
+                ? "Encoders omitted (GPU memory not logged)"
+                : "Dashed line = best accuracy at each speed · ★ = deployed winner (gemma4 12b)"}
             </span>
           </div>
 
@@ -343,8 +321,8 @@ export function LlmBenchmarkLab() {
               className="font-mono text-[10.5px]"
             >
               {xMetric === "rps"
-                ? "throughput (requests / sec, log scale)"
-                : "VRAM used (MiB, lower is better)"}
+                ? "speed (requests / sec, log scale)"
+                : "GPU memory used (MiB, lower is better)"}
             </text>
 
             {/* Pareto frontier line */}

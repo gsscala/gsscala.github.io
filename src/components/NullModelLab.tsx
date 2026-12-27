@@ -1,8 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { PROJECT_BRIEFS } from "@/data/profile";
 import { SIGNED_NETWORKS, TRIAD_META } from "@/data/signedNetworks";
 import { round2 } from "@/lib/math";
+import { ProjectBrief } from "./ProjectBrief";
+
+const TRIAD_PLAIN = ["All hostile", "Shared enemy", "Unbalanced", "All friendly"];
 
 type Sign = 1 | -1;
 type NullModel = "hom" | "het";
@@ -51,66 +55,72 @@ export function NullModelLab() {
     { index: 2 as const, label: "B-C", x1: 34, y1: 136, x2: 186, y2: 136, mx: 110, my: 152 },
   ];
 
-  // Diverging bar chart dimensions
-  const chartW = 540;
-  const chartH = 264;
-  const padLeft = 104;
-  const padRight = 58;
+  // Diverging bar chart dimensions (leaves room on both sides for value labels)
+  const chartW = 600;
+  const chartH = 282;
+  const labelX = 148;
+  const padLeft = 208;
+  const padRight = 60;
   const plotW = chartW - padLeft - padRight;
   const zeroX = padLeft + plotW / 2;
   const rowY = [46, 102, 158, 214];
 
   return (
     <div className="card">
-      {/* Header strip */}
-      <div className="flex flex-col justify-between gap-4 border-b border-[var(--border)] px-5 py-5 sm:flex-row sm:items-end sm:px-7">
-        <div>
-          <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent)]">
-            Lab 01 &middot; IC-UNICAMP DigIT Lab
-          </p>
-          <h3 className="mt-1.5 font-serif text-2xl font-normal tracking-tight text-[var(--fg)] sm:text-3xl">
-            Signed Balance &amp; Null-Model Sign Reversal
-          </h3>
-          <p className="mt-1 max-w-[60ch] text-sm text-[var(--fg-muted)]">
-            Compare triad z-scores across 14 real networks from my journal
-            manuscript under uniform sign permutation versus Gallo et al.&rsquo;s
-            node-heterogeneous null model.
-          </p>
+      <ProjectBrief brief={PROJECT_BRIEFS.signedNetworks} />
+
+      {/* Controls bar: baseline toggle + network selector */}
+      <div className="flex flex-col gap-3 border-b border-[var(--border)] bg-[var(--surface)]/45 px-5 py-3 sm:px-7">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div
+            role="group"
+            aria-label="Baseline model selector"
+            className="inline-flex shrink-0 flex-wrap rounded border border-[var(--border-strong)] bg-[var(--panel)] p-0.5"
+          >
+            <button
+              type="button"
+              onClick={() => setNullModel("hom")}
+              className={`cursor-pointer rounded-sm px-3 py-1.5 font-mono text-[11px] transition-colors ${
+                nullModel === "hom"
+                  ? "bg-[var(--fg)] text-[var(--bg)]"
+                  : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
+              }`}
+            >
+              Uniform shuffle (M<sub>hom</sub>)
+            </button>
+            <button
+              type="button"
+              onClick={() => setNullModel("het")}
+              className={`cursor-pointer rounded-sm px-3 py-1.5 font-mono text-[11px] transition-colors ${
+                nullModel === "het"
+                  ? "bg-[var(--fg)] text-[var(--bg)]"
+                  : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
+              }`}
+            >
+              Per-user baseline (M<sub>het</sub>)
+            </button>
+          </div>
+
+          <label className="inline-flex items-center gap-2 font-mono text-[11px] text-[var(--fg-muted)]">
+            <span>Subreddit:</span>
+            <select
+              value={network.group === "subreddit" ? network.id : ""}
+              onChange={(e) => {
+                if (e.target.value) setNetworkId(e.target.value);
+              }}
+              className="cursor-pointer rounded border border-[var(--border-strong)] bg-[var(--panel)] px-2 py-1 font-mono text-[11px] text-[var(--fg)] focus:outline-none"
+            >
+              <option value="">Select individual...</option>
+              {SUBREDDITS.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                  {s.id === "worldnews" ? " (counterexample)" : ""}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
 
-        {/* Null model segmented toggle */}
-        <div
-          role="group"
-          aria-label="Null model selector"
-          className="inline-flex shrink-0 self-start rounded border border-[var(--border-strong)] bg-[var(--surface)] p-0.5 sm:self-auto"
-        >
-          <button
-            type="button"
-            onClick={() => setNullModel("hom")}
-            className={`cursor-pointer rounded-sm px-3 py-1.5 font-mono text-[11px] transition-colors ${
-              nullModel === "hom"
-                ? "bg-[var(--fg)] text-[var(--bg)]"
-                : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
-            }`}
-          >
-            M<sub>hom</sub> Uniform
-          </button>
-          <button
-            type="button"
-            onClick={() => setNullModel("het")}
-            className={`cursor-pointer rounded-sm px-3 py-1.5 font-mono text-[11px] transition-colors ${
-              nullModel === "het"
-                ? "bg-[var(--fg)] text-[var(--bg)]"
-                : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
-            }`}
-          >
-            M<sub>het</sub> Heterogeneous
-          </button>
-        </div>
-      </div>
-
-      {/* Network selector bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)]/45 px-5 py-3 sm:px-7">
         <div className="flex flex-wrap items-center gap-1.5">
           {AGGREGATED.map((net) => {
             const active = net.id === networkId;
@@ -130,25 +140,6 @@ export function NullModelLab() {
             );
           })}
         </div>
-
-        <label className="inline-flex items-center gap-2 font-mono text-[11px] text-[var(--fg-muted)]">
-          <span>Subreddit:</span>
-          <select
-            value={network.group === "subreddit" ? network.id : ""}
-            onChange={(e) => {
-              if (e.target.value) setNetworkId(e.target.value);
-            }}
-            className="cursor-pointer rounded border border-[var(--border-strong)] bg-[var(--panel)] px-2 py-1 font-mono text-[11px] text-[var(--fg)] focus:outline-none"
-          >
-            <option value="">Select individual...</option>
-            {SUBREDDITS.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-                {s.id === "worldnews" ? " (counterexample)" : ""}
-              </option>
-            ))}
-          </select>
-        </label>
       </div>
 
       {/* Main lab grid */}
@@ -239,22 +230,22 @@ export function NullModelLab() {
                     opacity={isSelected ? 0.75 : 0}
                   />
                   <text
-                    x={padLeft - 12}
+                    x={labelX}
                     y={y - 2}
                     textAnchor="end"
                     fill={isSelected ? "var(--fg)" : "var(--fg-secondary)"}
-                    className="font-mono text-[12px] font-medium"
+                    className="font-mono text-[11px] font-medium"
                   >
-                    {t.code} {t.pattern}
+                    {TRIAD_PLAIN[i]} {t.pattern}
                   </text>
                   <text
-                    x={padLeft - 12}
+                    x={labelX}
                     y={y + 12}
                     textAnchor="end"
                     fill="var(--fg-muted)"
                     className="font-mono text-[9.5px]"
                   >
-                    n={network.triads[i].toLocaleString("en-US")}
+                    {t.code} &middot; n={network.triads[i].toLocaleString("en-US")}
                   </text>
 
                   <rect
@@ -281,6 +272,26 @@ export function NullModelLab() {
                 </g>
               );
             })}
+
+            {/* Directional axis labels */}
+            <text
+              x={padLeft}
+              y={276}
+              textAnchor="start"
+              fill="var(--negative)"
+              className="font-mono text-[9.5px]"
+            >
+              &larr; fewer than chance
+            </text>
+            <text
+              x={chartW - padRight}
+              y={276}
+              textAnchor="end"
+              fill="var(--positive)"
+              className="font-mono text-[9.5px]"
+            >
+              more than chance &rarr;
+            </text>
           </svg>
 
           {network.note && (
@@ -293,8 +304,8 @@ export function NullModelLab() {
         {/* Interactive triad control panel */}
         <div className="flex flex-col justify-between p-5 sm:p-6">
           <div>
-            <p className="font-mono text-[10.5px] uppercase tracking-wider text-[var(--fg-muted)]">
-              Click edges to inspect T<sub className="normal-case">i</sub>
+            <p className="font-mono text-[10.5px] leading-snug text-[var(--fg-muted)]">
+              Click any edge to flip trust (+) or distrust (-) and highlight that triad.
             </p>
             <svg
               viewBox="0 0 220 172"
@@ -410,8 +421,8 @@ export function NullModelLab() {
             </p>
             <div className="grid grid-cols-2 gap-2 pt-1 font-mono text-[11px] tabular-nums">
               <div className="rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5">
-                <div className="text-[9.5px] text-[var(--fg-muted)]">
-                  z<sub>hom</sub>
+                <div className="whitespace-nowrap text-[9.5px] text-[var(--fg-muted)]">
+                  Uniform (z<sub>hom</sub>)
                 </div>
                 <div className="text-[var(--fg)]">
                   {network.zHom[activeTriadIdx] > 0 ? "+" : ""}
@@ -419,8 +430,8 @@ export function NullModelLab() {
                 </div>
               </div>
               <div className="rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5">
-                <div className="text-[9.5px] text-[var(--fg-muted)]">
-                  z<sub>het</sub>
+                <div className="whitespace-nowrap text-[9.5px] text-[var(--fg-muted)]">
+                  Per-user (z<sub>het</sub>)
                 </div>
                 <div className="text-[var(--fg)]">
                   {network.zHet[activeTriadIdx] > 0 ? "+" : ""}
