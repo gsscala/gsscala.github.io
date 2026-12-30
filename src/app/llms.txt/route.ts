@@ -1,7 +1,6 @@
 import {
   HUMAN_INPUT_BENCHMARK,
   HUMAN_INPUT_FORM_RESULT,
-  HUMAN_INPUT_INSTALL,
   HUMAN_INPUT_PACKAGES,
   HUMAN_INPUT_RECORDINGS,
   HUMAN_INPUT_SERIES,
@@ -113,8 +112,6 @@ function buildLlmsTxt(): string {
     `Giovanni Scalabrin is the sole author. [Portfolio demo](${baseUrl}/#project-humanhands).`,
     "",
     ...HUMAN_INPUT_PACKAGES.map((pkg) => `- [${pkg.name}](${pkg.website}) ([source](${pkg.url})). ${pkg.summary}`),
-    "",
-    ...HUMAN_INPUT_INSTALL.map((command) => `- \`${command}\``),
     "",
     "The classifier is guessing at 0.50 and always right at 1.00. Lower is better.",
     "",

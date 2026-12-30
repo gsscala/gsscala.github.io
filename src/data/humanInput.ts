@@ -22,8 +22,6 @@ export const HUMAN_INPUT_PACKAGES = packages.map((pkg) => ({
   website: `https://${pkg.name}.gsscala.com`,
 }));
 
-export const HUMAN_INPUT_INSTALL = ["pip install humanhands", "npm install humanhands"];
-
 export const HUMAN_INPUT_RECORDINGS = [
   { label: "Pointer movement", people: 131 },
   { label: "Typing", people: 74 },
@@ -35,9 +33,6 @@ export const HUMAN_INPUT_BENCHMARK = [
   {
     label: "Mouse movement",
     task: "Web browsing",
-    figure: "paths",
-    figureHeight: 302,
-    description: "Pointer traces and speed profiles for recorded movements, humanpath, and other generators.",
     source: "https://humanpath.gsscala.com/#comparison",
     scores: [0.81, 0.86, 0.60],
     tools: 12,
@@ -45,9 +40,6 @@ export const HUMAN_INPUT_BENCHMARK = [
   {
     label: "Scrolling",
     task: "Product search",
-    figure: "scrolling",
-    figureHeight: 187,
-    description: "Scroll progress over time for recorded scrolls, humanpath, and other generators.",
     source: "https://humanpath.gsscala.com/#scrolling-comparison",
     scores: [0.66, 0.95, 0.63],
     tools: 35,
@@ -55,9 +47,6 @@ export const HUMAN_INPUT_BENCHMARK = [
   {
     label: "Typing",
     task: "Aalto",
-    figure: "typing",
-    figureHeight: 331,
-    description: "Key-hold timelines for recorded typing, humankeys, and other generators.",
     source: "https://humankeys.gsscala.com/#comparison",
     scores: [0.84, 0.98, 0.50],
     tools: 21,

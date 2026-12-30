@@ -124,7 +124,7 @@ export const PROJECT_BRIEFS: Record<
     result:
       "Across all three classifier benchmarks, humanpath and humankeys came closer to real input than every other tool tested.",
     tryThis:
-      "Play the benchmark review or jump to a step to see the recorded input.",
+      "Scrub the pointer trace to see when it speeds up and how it settles on the target.",
     repos: HUMAN_INPUT_PACKAGES,
   },
   signedNetworks: {
