@@ -1,7 +1,6 @@
 # gsscala.com project rules
 
 - Leave `public/cv.pdf` unstaged unless explicitly asked to commit it.
-- Never publish a phone number on the site or in generated files (`llms.txt`, JSON-LD).
 - Pin locale formatting (`toLocaleString("en-US")`) and round computed SVG coordinates with `round2` from `src/lib/math.ts` so Node (V8) and iOS WebKit (JavaScriptCore) hydrate identically.
 - Keep the background network lightweight: single `position: fixed` canvas, decoupled `src/lib/signedNetwork/` modules (`torus.ts`, `simulation.ts`, `renderer.ts`), pre-allocated color palettes, and no `feTurbulence` or `backdrop-blur` composited over the live canvas. Avoid per-frame DOM reads and layout reads inside scroll handlers.
 - Verify changes with `npm run lint && npm run build`.
