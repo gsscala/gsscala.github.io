@@ -124,7 +124,7 @@ export const PROJECT_BRIEFS: Record<
     result:
       "Across all three classifier benchmarks, humanpath and humankeys came closer to real input than every other tool tested.",
     tryThis:
-      "Replay the postcard demo, then compare the mouse, scroll, and typing traces.",
+      "Play the benchmark review or jump to a step to see the recorded input.",
     repos: HUMAN_INPUT_PACKAGES,
   },
   signedNetworks: {

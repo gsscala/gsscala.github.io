@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Bot, Globe, Hand, Keyboard, Mouse } from "lucide-react";
 import { HumanInputBenchmark } from "@/components/HumanInputBenchmark";
-import { PostcardReplay } from "@/components/PostcardReplay";
+import { BenchmarkReplay } from "@/components/BenchmarkReplay";
 import { ProjectBrief } from "@/components/ProjectBrief";
 import {
   HUMAN_INPUT_FORM_RESULT,
@@ -26,11 +26,10 @@ export function HumanInputLab() {
 
       <div className="grid gap-6 px-5 py-6 sm:px-7 sm:py-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <figure className="min-w-0">
-          <h4 className="font-serif text-3xl text-[var(--fg)]">An agent writes a postcard</h4>
-          <PostcardReplay />
+          <h4 className="font-serif text-3xl text-[var(--fg)]">Reviewing a benchmark</h4>
+          <BenchmarkReplay />
           <figcaption className="mt-2 text-xs leading-relaxed text-[var(--fg-muted)]">
-            In this silent recording, the agent types a note, drags a stamp, selects a delivery day, and sends the postcard.
-            {" "}<a href={HUMAN_INPUT_PACKAGES[0].website} className="text-[var(--accent)] underline underline-offset-4">Explore the full demo</a>.
+            This replay uses input recorded in Chrome with humanhands. Follow the pointer as it selects the scrolling result, moves down to the review field, and saves a note.
           </figcaption>
         </figure>
 
