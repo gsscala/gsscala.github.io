@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Pause, Play } from "lucide-react";
 import samples from "@/data/humanInputMovement.json";
 import { round2 } from "@/lib/math";
 
@@ -35,27 +34,56 @@ const fullPath = samples.map(([, x, y]) => `${xPosition(x)},${yPosition(y)}`).jo
 const speedPath = speed.map((value, i) => `${timeX(samples[i + 1][0])} ${speedY(value)}`).join(" L");
 
 export function InputMovementLab() {
-  const [at, setAt] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const clock = useRef(0);
+  const panel = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState(duration);
 
   useEffect(() => {
-    if (!playing) return;
+    const element = panel.current;
+    if (!element) return;
+
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const start = performance.now() - clock.current * 3;
-    let frame: number;
+    const slowdown = 3;
+    const cycle = duration * slowdown + 800;
+    let inView = false;
+    let frame: number | null = null;
+    let start: number | null = null;
 
     function tick(now: number) {
-      const next = Math.min(duration, (now - start) / 3);
-      clock.current = next;
-      setAt(next);
-      if (next >= duration || reduced.matches) setPlaying(false);
-      else frame = requestAnimationFrame(tick);
+      start ??= now;
+      setAt(Math.min(duration, ((now - start) % cycle) / slowdown));
+      frame = requestAnimationFrame(tick);
     }
 
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [playing]);
+    function stop() {
+      if (frame !== null) cancelAnimationFrame(frame);
+      frame = null;
+      start = null;
+    }
+
+    function sync() {
+      if (reduced.matches || document.hidden || !inView) {
+        stop();
+        if (reduced.matches) setAt(duration);
+      } else if (frame === null) {
+        frame = requestAnimationFrame(tick);
+      }
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(element);
+    document.addEventListener("visibilitychange", sync);
+    reduced.addEventListener("change", sync);
+
+    return () => {
+      stop();
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+      reduced.removeEventListener("change", sync);
+    };
+  }, []);
 
   const index = samples.findLastIndex(([time]) => time <= at);
   const [, x, y] = samples[index];
@@ -63,23 +91,8 @@ export function InputMovementLab() {
   const currentSpeed = Math.round(speed[index - 1] ?? 0);
   const recordedPath = samples.slice(0, index + 1).map(([, px, py]) => `${xPosition(px)},${yPosition(py)}`).join(" ");
 
-  function seek(value: number) {
-    clock.current = value;
-    setAt(value);
-    setPlaying(false);
-  }
-
-  function toggle() {
-    if (playing) {
-      setPlaying(false);
-    } else {
-      if (clock.current >= duration) clock.current = 0;
-      setPlaying(true);
-    }
-  }
-
   return (
-    <div className="grid min-w-0 border border-[var(--border-strong)] bg-[var(--panel)] md:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+    <div ref={panel} className="grid min-w-0 border border-[var(--border-strong)] bg-[var(--panel)] md:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
       <div className="min-w-0 overflow-hidden border-b border-[var(--border)] md:border-r md:border-b-0">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 pt-4 font-mono text-[11px] text-[var(--fg-secondary)] sm:px-5">
           <span className="inline-flex items-center gap-2"><span aria-hidden="true" className="w-5 border-t-2 border-[var(--accent)]" /> humanhands</span>
@@ -131,27 +144,6 @@ export function InputMovementLab() {
           <text x="12" y="118" className="fill-[var(--fg-muted)] font-mono text-[10px]">0 ms</text>
           <text x="304" y="118" textAnchor="end" className="fill-[var(--fg-muted)] font-mono text-[10px]">{duration} ms</text>
         </svg>
-        <div className="mt-2 flex min-w-0 items-center gap-3 border-t border-[var(--border)] pt-2">
-          <button
-            type="button"
-            onClick={toggle}
-            aria-label={playing ? "Pause pointer trace" : "Play pointer trace in slow motion"}
-            className="grid size-10 shrink-0 cursor-pointer place-items-center rounded border border-[var(--border-strong)] text-[var(--accent)] hover:bg-[var(--surface)] motion-reduce:hidden"
-          >
-            {playing ? <Pause aria-hidden="true" size={16} /> : <Play aria-hidden="true" size={16} />}
-          </button>
-          <input
-            type="range"
-            min={0}
-            max={duration}
-            value={Math.round(at)}
-            onChange={(event) => seek(event.currentTarget.valueAsNumber)}
-            aria-label="Position in pointer trace"
-            aria-valuetext={`${Math.round(at)} milliseconds, ${currentSpeed} pixels per second`}
-            className="h-10 min-w-0 flex-1 cursor-pointer accent-[var(--accent)]"
-          />
-          <span aria-hidden="true" className="min-w-[6ch] text-right font-mono text-xs tabular-nums text-[var(--fg-secondary)]">{Math.round(at)} ms</span>
-        </div>
       </div>
     </div>
   );

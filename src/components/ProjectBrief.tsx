@@ -63,13 +63,14 @@ export function ProjectBrief({ brief }: ProjectBriefProps) {
         </div>
       </dl>
 
-      {/* Guided interaction prompt */}
-      <p className="border-b border-[var(--border)] bg-[var(--surface)]/25 px-5 py-2.5 text-xs leading-relaxed text-[var(--fg-secondary)] sm:px-7">
-        <span className="mr-1.5 font-mono text-[10.5px] uppercase tracking-wider text-[var(--accent)]">
-          Try this:
-        </span>
-        {brief.tryThis}
-      </p>
+      {brief.tryThis && (
+        <p className="border-b border-[var(--border)] bg-[var(--surface)]/25 px-5 py-2.5 text-xs leading-relaxed text-[var(--fg-secondary)] sm:px-7">
+          <span className="mr-1.5 font-mono text-[10.5px] uppercase tracking-wider text-[var(--accent)]">
+            Try this:
+          </span>
+          {brief.tryThis}
+        </p>
+      )}
     </div>
   );
 }

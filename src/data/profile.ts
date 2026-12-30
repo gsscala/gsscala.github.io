@@ -19,7 +19,7 @@ export interface ProjectBriefData {
   problem: string;
   built: string;
   result: string;
-  tryThis: string;
+  tryThis?: string;
   repos: { name: string; url: string }[];
 }
 
@@ -123,8 +123,6 @@ export const PROJECT_BRIEFS: Record<
       "An MCP server for Claude Code, Cursor, and other agents, plus Python and TypeScript libraries. The same two engines handle pointer movement, scrolling, and typing in Chrome.",
     result:
       "Across all three classifier benchmarks, humanpath and humankeys came closer to real input than every other tool tested.",
-    tryThis:
-      "Scrub the pointer trace to see when it speeds up and how it settles on the target.",
     repos: HUMAN_INPUT_PACKAGES,
   },
   signedNetworks: {
