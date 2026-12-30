@@ -68,3 +68,9 @@ body {
   background-color: var(--card-bg);
   border: 1px solid var(--border);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

@@ -3,6 +3,7 @@ import path from "node:path";
 import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { CopyEmailButton } from "@/components/CopyEmailButton";
 import { HeroNetworkCanvas } from "@/components/HeroNetworkCanvas";
+import { HumanInputLab } from "@/components/HumanInputLab";
 import { LlmBenchmarkLab } from "@/components/LlmBenchmarkLab";
 import { NullModelLab } from "@/components/NullModelLab";
 import { PinnSimulatorLab } from "@/components/PinnSimulatorLab";
@@ -79,6 +80,13 @@ export default function Home() {
               >
                 View Experience
                 <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+              <a
+                href="#project-humanhands"
+                className="inline-flex items-center gap-1.5 rounded border border-[var(--border-strong)] bg-[var(--bg)]/94 px-4 py-2 font-mono text-xs text-[var(--fg)] transition-colors hover:bg-[var(--surface)]"
+              >
+                humanhands
+                <ArrowDown className="h-3.5 w-3.5 text-[var(--fg-muted)]" aria-hidden="true" />
               </a>
               <a
                 href={SITE.cvPath}
@@ -221,12 +229,12 @@ export default function Home() {
               </h2>
             </div>
             <p className="max-w-[42ch] text-sm leading-relaxed text-[var(--fg-muted)]">
-              Three projects with plain-English briefs and interactive charts
-              backed by the real benchmark logs, network data, and simulation.
+              Open-source tools and research, with recorded demos, benchmark data, and interactive simulations.
             </p>
           </div>
 
           <div className="space-y-8">
+            <HumanInputLab />
             <div id="project-signed-networks" className="scroll-mt-20">
               <NullModelLab />
             </div>

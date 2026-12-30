@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
+import { HUMAN_INPUT_PACKAGES } from "@/data/humanInput";
 import { EDUCATION, EXPERIENCE, SITE, SKILLS } from "@/data/profile";
 import "./globals.css";
 
@@ -76,6 +77,17 @@ const jsonLd = {
       },
       knowsAbout: SKILLS.flatMap((s) => s.items.split(", ")),
     },
+    ...HUMAN_INPUT_PACKAGES.map((pkg) => ({
+      "@type": "SoftwareSourceCode",
+      "@id": `https://${SITE.domain}/#project-${pkg.name}`,
+      name: pkg.name,
+      description: pkg.summary,
+      url: pkg.website,
+      codeRepository: pkg.url,
+      programmingLanguage: pkg.language.split(" / "),
+      license: `${pkg.url}/blob/main/LICENSE`,
+      author: { "@id": `https://${SITE.domain}/#person` },
+    })),
     {
       "@type": "WebSite",
       "@id": `https://${SITE.domain}/#website`,

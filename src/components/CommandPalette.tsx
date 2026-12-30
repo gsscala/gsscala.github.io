@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Menu, X } from "lucide-react";
+import { HUMAN_INPUT_PACKAGES } from "@/data/humanInput";
 import { REPOSITORIES, SITE } from "@/data/profile";
 import { toggleTheme } from "@/lib/theme";
 
@@ -17,6 +18,7 @@ const JUMP_TARGETS = [
   { id: "overview", label: "Overview", hint: "00" },
   { id: "experience", label: "Experience (Amazon, Nubank, TotalEnergies)", hint: "01" },
   { id: "projects", label: "Projects & Research", hint: "02" },
+  ...HUMAN_INPUT_PACKAGES.map(({ name }) => ({ id: `project-${name}`, label: name, hint: "OPEN SOURCE" })),
   { id: "project-signed-networks", label: "Project 01: Detecting False Signals in Trust & Social Networks", hint: "GRAPH" },
   { id: "project-llm", label: "Project 02: Choosing an Open-Weight LLM on a Single GPU", hint: "DATA" },
   { id: "project-pinn", label: "Project 03: Battery Charge Estimation Under Sensor Failure", hint: "ODE" },
@@ -64,7 +66,7 @@ export function CommandPalette() {
         group: "Sections",
         hint: t.hint,
         run: closeAndRun(() => {
-          document.getElementById(t.id)?.scrollIntoView({ behavior: "smooth" });
+          document.getElementById(t.id)?.scrollIntoView();
         }),
       })),
       {

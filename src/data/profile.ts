@@ -1,3 +1,5 @@
+import { HUMAN_INPUT_PACKAGES } from "@/data/humanInput";
+
 export interface ExperienceItem {
   company: string;
   role: string;
@@ -107,9 +109,24 @@ export const EXPERIENCE: ExperienceItem[] = [
 ];
 
 export const PROJECT_BRIEFS: Record<
-  "signedNetworks" | "llmBenchmark" | "batteryPinn",
+  "humanInput" | "signedNetworks" | "llmBenchmark" | "batteryPinn",
   ProjectBriefData
 > = {
+  humanInput: {
+    id: "project-humanhands",
+    index: "Open source",
+    context: "Giovanni Scalabrin, sole author",
+    title: "humanhands gives AI agents human hands",
+    problem:
+      "People speed up, overshoot, overlap key presses, and correct typos. A straight cursor path and regular keystrokes miss those details.",
+    built:
+      "An MCP server for Claude Code, Cursor, and other agents, plus Python and TypeScript libraries. The same two engines handle pointer movement, scrolling, and typing in Chrome.",
+    result:
+      "Across all three classifier benchmarks, humanpath and humankeys came closer to real input than every other tool tested.",
+    tryThis:
+      "Replay the postcard demo, then compare the mouse, scroll, and typing traces.",
+    repos: HUMAN_INPUT_PACKAGES,
+  },
   signedNetworks: {
     id: "project-signed-networks",
     index: "Project 01",
@@ -191,6 +208,7 @@ export const FEATURED_PROJECT = {
 };
 
 export const REPOSITORIES: RepositoryItem[] = [
+  ...HUMAN_INPUT_PACKAGES,
   {
     name: "battery-pinn",
     url: "https://github.com/gsscala/battery-pinn",
