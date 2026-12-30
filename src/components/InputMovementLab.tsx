@@ -1,18 +1,28 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import samples from "@/data/humanInputMovement.json";
+import outbound from "@/data/humanInputMovement.json";
+import inbound from "@/data/humanInputReturn.json";
 import { round2 } from "@/lib/math";
 
-const [firstTime, firstX, firstY] = samples[0];
-const [endTime, endX, endY] = samples[samples.length - 1];
-const duration = endTime - firstTime;
-const speed = samples.slice(1).map(([t, x, y], i) => {
-  const [before, fromX, fromY] = samples[i];
-  return (1000 * Math.hypot(x - fromX, y - fromY)) / (t - before);
+const [, firstX, firstY] = outbound[0];
+const [outboundEnd, endX, endY] = outbound[outbound.length - 1];
+const returnStart = outboundEnd + 200;
+const returnEnd = returnStart + inbound[inbound.length - 1][0];
+const duration = returnEnd + 200;
+const samples = [
+  ...outbound,
+  ...inbound.map(([time, x, y]) => [time + returnStart, x, y]),
+  [duration, firstX, firstY],
+];
+const speed = samples.map(([t, x, y], i) => {
+  const [before, fromX, fromY] = samples[i - 1] ?? [t - 1, x, y];
+  return 1000 * Math.hypot(x - fromX, y - fromY) / (t - before);
 });
-const pace = (1000 * Math.hypot(endX - firstX, endY - firstY)) / duration;
-const speedCeiling = Math.ceil(Math.max(pace, ...speed) / 1000) * 1000;
+const distance = Math.hypot(endX - firstX, endY - firstY);
+const outboundPace = 1000 * distance / outboundEnd;
+const inboundPace = 1000 * distance / (returnEnd - returnStart);
+const speedCeiling = Math.ceil(Math.max(outboundPace, inboundPace, ...speed) / 1000) * 1000;
 
 function xPosition(x: number) {
   return round2(63 + 1.68 * (x - firstX));
@@ -30,8 +40,13 @@ function timeX(ms: number) {
   return round2(12 + 292 * ms / duration);
 }
 
-const fullPath = samples.map(([, x, y]) => `${xPosition(x)},${yPosition(y)}`).join(" ");
-const speedPath = speed.map((value, i) => `${timeX(samples[i + 1][0])} ${speedY(value)}`).join(" L");
+const outboundPoints = outbound.map(([, x, y]) => `${xPosition(x)},${yPosition(y)}`);
+const inboundPoints = inbound.map(([, x, y]) => `${xPosition(x)},${yPosition(y)}`);
+const speedPath = speed.map((value, i) => `${timeX(samples[i][0])} ${speedY(value)}`).join(" L");
+const referenceSpeedPath = [
+  `M12 ${speedY(outboundPace)} H${timeX(outboundEnd)} V102`,
+  `H${timeX(returnStart)} V${speedY(inboundPace)} H${timeX(returnEnd)} V102 H304`,
+].join(" ");
 
 export function InputMovementLab() {
   const panel = useRef<HTMLDivElement>(null);
@@ -42,15 +57,15 @@ export function InputMovementLab() {
     if (!element) return;
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const slowdown = 3;
-    const cycle = duration * slowdown + 800;
+    const slowdown = 2;
+    const cycle = duration * slowdown;
     let inView = false;
     let frame: number | null = null;
     let start: number | null = null;
 
     function tick(now: number) {
       start ??= now;
-      setAt(Math.min(duration, ((now - start) % cycle) / slowdown));
+      setAt(((now - start) % cycle) / slowdown);
       frame = requestAnimationFrame(tick);
     }
 
@@ -86,10 +101,19 @@ export function InputMovementLab() {
   }, []);
 
   const index = samples.findLastIndex(([time]) => time <= at);
-  const [, x, y] = samples[index];
-  const reference = at / duration;
-  const currentSpeed = Math.round(speed[index - 1] ?? 0);
-  const recordedPath = samples.slice(0, index + 1).map(([, px, py]) => `${xPosition(px)},${yPosition(py)}`).join(" ");
+  const [time, fromX, fromY] = samples[index];
+  const [nextTime, toX, toY] = samples[index + 1] ?? samples[index];
+  const progress = nextTime === time ? 0 : (at - time) / (nextTime - time);
+  const x = fromX + progress * (toX - fromX);
+  const y = fromY + progress * (toY - fromY);
+  const reference = at < returnStart
+    ? Math.min(1, at / outboundEnd)
+    : Math.max(0, (returnEnd - at) / (returnEnd - returnStart));
+  const returning = at >= returnStart;
+  const currentSpeed = speed[index] + progress * ((speed[index + 1] ?? speed[index]) - speed[index]);
+  const outboundTrace = returning ? outboundPoints : outboundPoints.slice(0, index + 1);
+  const activeTrace = returning ? inboundPoints.slice(0, index - outbound.length + 1) : outboundTrace;
+  const activePath = [...activeTrace, `${xPosition(x)},${yPosition(y)}`].join(" ");
 
   return (
     <div ref={panel} className="grid min-w-0 border border-[var(--border-strong)] bg-[var(--panel)] md:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
@@ -98,7 +122,7 @@ export function InputMovementLab() {
           <span className="inline-flex items-center gap-2"><span aria-hidden="true" className="w-5 border-t-2 border-[var(--accent)]" /> humanhands</span>
           <span className="inline-flex items-center gap-2"><span aria-hidden="true" className="w-5 border-t border-dashed border-[var(--fg-muted)]" /> Constant speed</span>
         </div>
-        <svg viewBox="0 0 540 276" className="block w-full" role="img" aria-label="Recorded pointer path bending away from the straight constant-speed reference. The recorded dots cluster near the destination as the pointer slows.">
+        <svg viewBox="0 0 540 276" className="block w-full" role="img" aria-label="Two recorded pointer paths connect start and target. The return follows a different curve, while the dashed reference travels straight both ways.">
           <defs>
             <pattern id="input-motion-grid" width="18" height="18" patternUnits="userSpaceOnUse">
               <circle cx="1" cy="1" r="1" fill="var(--border-strong)" />
@@ -109,11 +133,12 @@ export function InputMovementLab() {
           <circle cx={xPosition(firstX)} cy={yPosition(firstY)} r="11" fill="var(--panel)" stroke="var(--border-strong)" />
           <circle cx={xPosition(endX)} cy={yPosition(endY)} r="17" fill="var(--panel)" stroke="var(--border-strong)" />
           <circle cx={xPosition(endX)} cy={yPosition(endY)} r="9" fill="none" stroke="var(--border-strong)" />
-          <polyline points={fullPath} fill="none" stroke="var(--accent)" strokeWidth="2" opacity=".45" />
-          <polyline points={recordedPath} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinejoin="round" />
-          {samples.map(([t, px, py]) => (
-            <circle key={t} cx={xPosition(px)} cy={yPosition(py)} r="1.7" fill="var(--accent)" opacity=".63" />
-          ))}
+          <polyline points={outboundPoints.join(" ")} fill="none" stroke="var(--accent)" strokeWidth="2" opacity=".45" />
+          <polyline points={inboundPoints.join(" ")} fill="none" stroke="var(--accent)" strokeWidth="2" opacity=".45" />
+          {returning && (
+            <polyline points={outboundTrace.join(" ")} fill="none" stroke="var(--accent)" strokeWidth="2" opacity=".7" />
+          )}
+          <polyline points={activePath} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinejoin="round" />
           <circle
             cx={xPosition(firstX + reference * (endX - firstX))}
             cy={yPosition(firstY + reference * (endY - firstY))}
@@ -131,17 +156,18 @@ export function InputMovementLab() {
       <div className="flex min-w-0 flex-col justify-center px-4 py-4 sm:px-5">
         <h5 className="font-serif text-2xl text-[var(--fg)]">Speed through the move</h5>
         <p className="mt-1 max-w-[44ch] text-xs leading-relaxed text-[var(--fg-muted)]">
-          This Chrome recording shows the pointer accelerate, curve toward the target, and slow as it arrives. The dashed line is a reference at constant speed.
+          The pointer follows two different curves on its way out and back. The dashed line shows a straight move at constant speed.
         </p>
-        <svg viewBox="0 0 316 123" className="mt-3 block w-full" role="img" aria-label="Pointer speed over time. It rises sharply after the start and settles near the target.">
+        <svg viewBox="0 0 316 123" className="mt-3 block w-full" role="img" aria-label="Pointer speed rises and falls on the outward and return moves, with a brief stop at each end.">
           <path d="M12 20H304 M12 61H304 M12 102H304" stroke="var(--border)" fill="none" />
           <path d={`M12 102 L${speedPath} L304 102 Z`} fill="var(--accent)" opacity=".09" />
-          <path d={`M12 ${speedY(pace)}H304`} stroke="var(--fg-muted)" strokeDasharray="4 5" fill="none" />
+          <path d={referenceSpeedPath} stroke="var(--fg-muted)" strokeDasharray="4 5" fill="none" />
           <path d={`M12 102 L${speedPath}`} stroke="var(--accent)" strokeWidth="1.7" strokeLinejoin="round" fill="none" />
           <path d={`M${timeX(at)} 17V102`} stroke="var(--accent)" opacity=".6" />
           <circle cx={timeX(at)} cy={speedY(currentSpeed)} r="3.7" fill="var(--accent)" />
           <text x="12" y="12" className="fill-[var(--fg-muted)] font-mono text-[10px]">{speedCeiling.toLocaleString("en-US")} px/s</text>
           <text x="12" y="118" className="fill-[var(--fg-muted)] font-mono text-[10px]">0 ms</text>
+          <text x={timeX(returnStart)} y="118" textAnchor="middle" className="fill-[var(--fg-muted)] font-mono text-[10px]">Return</text>
           <text x="304" y="118" textAnchor="end" className="fill-[var(--fg-muted)] font-mono text-[10px]">{duration} ms</text>
         </svg>
       </div>
